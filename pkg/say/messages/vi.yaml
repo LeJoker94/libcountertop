@@ -894,6 +894,16 @@ diag:
     page_memory:
       _: Giới hạn bộ nhớ trang
       help: Giới hạn heap JavaScript cho các trang của công cụ cast, tính bằng MB; Không giữ mặc định của Chromium
+dial:
+  group:
+    youtube: YouTube
+  setting:
+    enabled:
+      _: Bật
+      help: Hiện thiết bị trong các ứng dụng điện thoại YouTube, YouTube Music và YouTube TV, không cần Google Cast
+    keep_playing:
+      _: Tiếp tục phát khi điện thoại ngắt kết nối
+      help: Vẫn phát sau khi điện thoại cuối cùng rời đi
 display:
   alerts: Kiểu cảnh báo
   auto: Độ sáng thích ứng
@@ -1088,6 +1098,9 @@ features:
   cast:
     _: Bộ nhận Cast
     hint: Phát từ điện thoại hoặc ứng dụng
+  dial:
+    _: Truyền YouTube
+    hint: YouTube, YouTube Music và YouTube TV không cần Google Cast
   mealie:
     _: Mealie
     hint: Công thức và chế độ nấu ăn

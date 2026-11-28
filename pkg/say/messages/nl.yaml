@@ -894,6 +894,16 @@ diag:
     page_memory:
       _: Geheugenlimiet per pagina
       help: JavaScript-heaplimiet voor pagina's van de cast-engine, in MB; Geen limiet houdt de Chromium-standaard
+dial:
+  group:
+    youtube: YouTube
+  setting:
+    enabled:
+      _: Inschakelen
+      help: Toont het apparaat in de telefoonapps YouTube, YouTube Music en YouTube TV, zonder Google Cast
+    keep_playing:
+      _: Blijven afspelen als de telefoon de verbinding verbreekt
+      help: Het afspelen gaat door nadat de laatste telefoon is vertrokken
 display:
   alerts: Meldingsstijl
   auto: Adaptieve helderheid
@@ -1088,6 +1098,9 @@ features:
   cast:
     _: Cast-receiver
     hint: Casten vanaf een telefoon of app
+  dial:
+    _: YouTube-casten
+    hint: YouTube, YouTube Music en YouTube TV zonder Google Cast
   mealie:
     _: Mealie
     hint: Recepten en kookmodus

@@ -900,6 +900,16 @@ diag:
     page_memory:
       _: Page memory limit
       help: JavaScript heap limit for cast engine pages, in MB; None keeps Chromium's default
+dial:
+  group:
+    youtube: YouTube
+  setting:
+    enabled:
+      _: Enable
+      help: Lists the device in the YouTube, YouTube Music and YouTube TV phone apps without Google Cast
+    keep_playing:
+      _: Keep playing when the phone disconnects
+      help: Playback continues after the last phone leaves
 display:
   alerts: Alert style
   auto: Adaptive brightness
@@ -1094,6 +1104,9 @@ features:
   cast:
     _: Cast receiver
     hint: Cast from a phone or an app
+  dial:
+    _: YouTube casting
+    hint: YouTube, YouTube Music and YouTube TV without Google Cast
   mealie:
     _: Mealie
     hint: Recipes and cook mode

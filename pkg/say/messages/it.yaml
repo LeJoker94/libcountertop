@@ -894,6 +894,16 @@ diag:
     page_memory:
       _: Limite memoria pagina
       help: Limite dell'heap JavaScript per le pagine del motore cast, in MB; Nessuno mantiene il valore di Chromium
+dial:
+  group:
+    youtube: YouTube
+  setting:
+    enabled:
+      _: Abilita
+      help: Mostra il dispositivo nelle app YouTube, YouTube Music e YouTube TV del telefono, senza Google Cast
+    keep_playing:
+      _: Continua a riprodurre quando il telefono si disconnette
+      help: La riproduzione continua dopo che l'ultimo telefono si è disconnesso
 display:
   alerts: Stile avvisi
   auto: Luminosità adattiva
@@ -1088,6 +1098,9 @@ features:
   cast:
     _: Ricevitore Cast
     hint: Trasmetti da un telefono o da un'app
+  dial:
+    _: Trasmissione YouTube
+    hint: YouTube, YouTube Music e YouTube TV senza Google Cast
   mealie:
     _: Mealie
     hint: Ricette e modalità cucina

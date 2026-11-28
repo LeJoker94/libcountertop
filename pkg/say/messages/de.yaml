@@ -894,6 +894,16 @@ diag:
     page_memory:
       _: Speicherlimit pro Seite
       help: JavaScript-Heap-Limit für Seiten der Cast-Engine in MB; Kein Limit behält den Chromium-Standard
+dial:
+  group:
+    youtube: YouTube
+  setting:
+    enabled:
+      _: Aktivieren
+      help: Zeigt das Gerät in den Handy-Apps YouTube, YouTube Music und YouTube TV an, ohne Google Cast
+    keep_playing:
+      _: Weiterspielen, wenn das Handy trennt
+      help: Die Wiedergabe läuft weiter, nachdem das letzte Handy getrennt hat
 display:
   alerts: Hinweisstil
   auto: Adaptive Helligkeit
@@ -1088,6 +1098,9 @@ features:
   cast:
     _: Cast-Receiver
     hint: Von einem Telefon oder einer App casten
+  dial:
+    _: YouTube-Casting
+    hint: YouTube, YouTube Music und YouTube TV ohne Google Cast
   mealie:
     _: Mealie
     hint: Rezepte und Kochmodus
