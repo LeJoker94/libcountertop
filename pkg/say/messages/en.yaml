@@ -2762,6 +2762,14 @@ thermostat:
   temperature: Temperature
   waiting: Waiting for Home Assistant
 timer:
+  app: "Timers"
+  cancel: "Cancel timer"
+  name: "Name"
+  new: "New timer"
+  pause: "Pause"
+  preset: "{{.Minutes}} min"
+  resume: "Resume"
+  start: "Start"
   failed: "Not sent"
   paused: "Paused"
   up: "Time's up"

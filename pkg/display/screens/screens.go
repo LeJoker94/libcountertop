@@ -233,10 +233,11 @@ type App struct {
 	ticking atomic.Bool
 	touched touches
 
-	wallpaper *photoframe.Stage
-	papered   atomic.Bool
-	papering  bool
-	homeDrawn bool
+	wallpaper    *photoframe.Stage
+	papered      atomic.Bool
+	papering     bool
+	homeDrawn    bool
+	weatherDrawn bool
 
 	moves mover
 

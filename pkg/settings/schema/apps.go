@@ -26,6 +26,7 @@ const (
 	AppPlex       = "plex"
 	AppRecipes    = "recipes"
 	AppThermostat = "thermostat"
+	AppTimers     = "timers"
 	AppTV         = "tv"
 	AppYouTube    = "youtube"
 )

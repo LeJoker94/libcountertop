@@ -42,6 +42,13 @@ type fakeQueue struct {
 	mu      sync.Mutex
 	samples []int16
 	times   int
+	duck    float32
+}
+
+func (h *fakeQueue) Duck(gain float32) {
+	h.mu.Lock()
+	h.duck = gain
+	h.mu.Unlock()
 }
 
 func (h *fakeQueue) Speed(times int) {
@@ -214,6 +221,20 @@ func (b *broken) Read(ctx context.Context, pcm []int16) (int, error) {
 }
 
 func (b *broken) Stop() { b.stops.Add(1) }
+
+func TestUnduckingRestoresTheQueueAtOnce(t *testing.T) {
+	o := newOutput()
+	q := &fakeQueue{}
+	o.q = q
+	o.Duck(true)
+	if q.duck >= 1 {
+		t.Fatalf("ducked queue gain %v", q.duck)
+	}
+	o.Duck(false)
+	if q.duck != 1 {
+		t.Errorf("unducked queue gain %v, want 1", q.duck)
+	}
+}
 
 func TestAReadThatFailsAfterAHandoffStopsNothing(t *testing.T) {
 	o := newOutput()

@@ -2747,6 +2747,14 @@ thermostat:
   temperature: Temperatuur
   waiting: Wachten op Home Assistant
 timer:
+  app: "Timers"
+  cancel: "Timer annuleren"
+  name: "Naam"
+  new: "Nieuwe timer"
+  pause: "Pauzeren"
+  preset: "{{.Minutes}} min"
+  resume: "Hervatten"
+  start: "Starten"
   failed: "Niet verzonden"
   paused: "Gepauzeerd"
   up: "Tijd is om"
