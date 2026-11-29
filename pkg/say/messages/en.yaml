@@ -2810,7 +2810,6 @@ tv:
   here: Here
   next: 'Next at {{.Time}}: {{.Title}}'
   none: No YouTube TV players in Home Assistant
-  quiet: Nothing playing
   setting:
     default:
       _: Default TV

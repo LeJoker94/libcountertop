@@ -2794,7 +2794,6 @@ tv:
   here: Hier
   next: 'Als Nächstes um {{.Time}}: {{.Title}}'
   none: Keine YouTube-TV-Player in Home Assistant
-  quiet: Nichts läuft
   setting:
     default:
       _: Standardfernseher

@@ -2796,7 +2796,6 @@ tv:
   here: Ở đây
   next: 'Tiếp lúc {{.Time}}: {{.Title}}'
   none: Không có trình phát YouTube TV trong Home Assistant
-  quiet: Không phát gì
   setting:
     default:
       _: TV mặc định

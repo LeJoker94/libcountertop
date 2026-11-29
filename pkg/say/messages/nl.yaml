@@ -2794,7 +2794,6 @@ tv:
   here: Hier
   next: 'Hierna om {{.Time}}: {{.Title}}'
   none: Geen YouTube TV-spelers in Home Assistant
-  quiet: Er speelt niets
   setting:
     default:
       _: Standaard-tv

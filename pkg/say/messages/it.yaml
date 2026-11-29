@@ -2796,7 +2796,6 @@ tv:
   here: Qui
   next: 'Alle {{.Time}}: {{.Title}}'
   none: Nessun lettore YouTube TV in Home Assistant
-  quiet: Niente in riproduzione
   setting:
     default:
       _: TV predefinita
