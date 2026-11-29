@@ -225,8 +225,10 @@ func (a *App) picker(tvs []yttv.TV, chosen yttv.TV) gogui.View {
 	}
 	reach := style.Reach()
 	return gogui.Select(gogui.SelectCfg{
-		ID:        "tv-picker",
-		A11YCfg:   gogui.A11YCfg{A11YLabel: say.F("tv.watch", map[string]any{"TV": a.label(chosen)})},
+		ID: "tv-picker",
+		A11YCfg: gogui.A11YCfg{
+			A11YLabel: say.F("tv.watch", map[string]any{"TV": a.label(chosen)}),
+		},
 		TextStyle: gogui.CurrentTheme().Cfg.TextStyleDef,
 		Options:   options,
 		Selected:  []string{chosen.Entity},

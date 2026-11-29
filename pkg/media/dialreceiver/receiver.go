@@ -161,11 +161,11 @@ func (r *Receiver) preferences() preferences.Provider {
 		Read: func() preferences.Settings {
 			d := r.o.Settings.Read()
 			return preferences.Settings{YouTube: preferences.YouTube{
-				Device:   d.Device,
-				Music:    d.Music,
-				Video:    d.Video,
-				TV:       d.TV,
-				Skip:     r.o.Cast.Read().YouTube.Skip,
+				Device:      d.Device,
+				Music:       d.Music,
+				Video:       d.Video,
+				TV:          d.TV,
+				Skip:        r.o.Cast.Read().YouTube.Skip,
 				OnDemand:    false,
 				KeepPlaying: d.KeepPlaying,
 			}}

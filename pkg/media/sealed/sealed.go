@@ -64,16 +64,6 @@ type Player struct {
 	licensed map[string]bool
 
 	frames chan frame
-
-	began time.Time
-	marks sync.Map
-}
-
-func (p *Player) mark(label string, args ...any) {
-	if _, seen := p.marks.LoadOrStore(label, true); seen {
-		return
-	}
-	slog.Info("sealed timing", append([]any{"player", p.Name, "stage", label, "after", time.Since(p.began)}, args...)...)
 }
 
 func Open(
@@ -124,7 +114,6 @@ func New(
 		drm: 1 + drmIDs.Add(1), audio: 1 + audioIDs.Add(1),
 		done: make(chan struct{}), ready: make(chan struct{}),
 		licensed: map[string]bool{}, frames: make(chan frame, 300),
-		began: time.Now(),
 	}
 	p.room = sync.NewCond(&p.mu)
 	return p
@@ -171,7 +160,6 @@ func (p *Player) License(ctx context.Context, boxes [][]byte) error {
 	if p.licensed[key] {
 		return nil
 	}
-	p.mark(fmt.Sprintf("license %d start", len(p.licensed)))
 	challenge, err := p.surf.DRMRequest(p.drm, init)
 	if err != nil && len(p.licensed) > 0 {
 		p.licensed[key] = true
@@ -188,7 +176,6 @@ func (p *Player) License(ctx context.Context, boxes [][]byte) error {
 	if err := p.surf.DRMProvide(p.drm, lic); err != nil {
 		return fmt.Errorf("%s: key response: %w", p.Name, err)
 	}
-	p.mark(fmt.Sprintf("license %d done", len(p.licensed)))
 	p.licensed[key] = true
 	slog.Debug("licensed", "player", p.Name, "keys", len(p.licensed))
 	return nil
@@ -256,7 +243,6 @@ func (p *Player) Picture(ctx context.Context, t cenc.Track, s cenc.Sample) error
 		return err
 	}
 	at, early := p.anchor(s.At)
-	p.mark("first frame pushed", "sample", s.At, "at", at)
 	if at < 0 && !early {
 		return nil
 	}
@@ -294,12 +280,10 @@ func (p *Player) Sound(t cenc.Track, s cenc.Sample) error {
 		p.pcm = append(p.pcm, make([]int16, gap*Channels)...)
 		p.mu.Unlock()
 	}
-	p.mark("first sound in", "sample", s.At, "origin", origin)
 	k := crypt(t, s, s.Subsamples)
 	for {
 		out, err := p.surf.AudioSample(p.audio, s.At-origin, 0, k, s.Data)
 		if len(out.Data) > 0 {
-			p.mark("first pcm out", "bytes", len(out.Data))
 			if err := p.keep(out); err != nil {
 				return err
 			}
@@ -360,7 +344,6 @@ func (p *Player) Read(out []int16) (int, error) {
 	n := copy(out, p.pcm)
 	p.pcm = p.pcm[n:]
 	if n > 0 {
-		p.mark("first pcm read", "samples", n)
 		p.room.Broadcast()
 		return n, nil
 	}
@@ -377,7 +360,6 @@ func (p *Player) next(ctx context.Context) ([]byte, time.Duration, *surface.Cryp
 	case <-ctx.Done():
 		return nil, 0, nil, ctx.Err()
 	case f := <-p.frames:
-		p.mark("first frame taken", "at", f.at)
 		return f.data, f.at, f.crypt, nil
 	case <-p.done:
 		return nil, 0, nil, p.Failure()

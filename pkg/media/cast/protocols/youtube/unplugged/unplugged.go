@@ -88,7 +88,7 @@ type unpluggedAnswer struct {
 		Author        string `json:"author"`
 		IsLive        bool   `json:"isLive"`
 		LengthSeconds string `json:"lengthSeconds"`
-		Thumbnail struct {
+		Thumbnail     struct {
 			Thumbnails []struct {
 				URL string `json:"url"`
 			} `json:"thumbnails"`
@@ -237,13 +237,13 @@ func unpluggedLicense(
 			},
 			"user": credential(ctt),
 		},
-		"drmSystem":         "DRM_SYSTEM_WIDEVINE",
-		"videoId":           id,
-		"cpn":               cpn,
-		"sessionId":         session,
-		"licenseRequest":    base64.StdEncoding.EncodeToString(challenge),
-		"drmParams":         pdrm,
-		"drmVideoFeature":   "DRM_VIDEO_FEATURE_SDR",
+		"drmSystem":       "DRM_SYSTEM_WIDEVINE",
+		"videoId":         id,
+		"cpn":             cpn,
+		"sessionId":       session,
+		"licenseRequest":  base64.StdEncoding.EncodeToString(challenge),
+		"drmParams":       pdrm,
+		"drmVideoFeature": "DRM_VIDEO_FEATURE_SDR",
 	}
 	if live {
 		body["isKeyRotated"] = true
@@ -583,7 +583,9 @@ func (u *unplugged) Elapsed() time.Duration {
 	return start + time.Since(u.began)
 }
 
-func (u *unplugged) Window() (oldest, edge time.Time, ok bool) { return time.Time{}, time.Time{}, false }
+func (u *unplugged) Window() (oldest, edge time.Time, ok bool) {
+	return time.Time{}, time.Time{}, false
+}
 
 func (u *unplugged) Base() time.Time { return time.Time{} }
 
@@ -843,7 +845,17 @@ func (u *unplugged) licensed(ctx context.Context, challenge []byte) ([]byte, err
 	u.licMu.Lock()
 	ctt := u.ctt
 	u.licMu.Unlock()
-	return unpluggedLicense(ctx, u.hc, ctt, u.id, u.cpn, u.session, u.params, !u.recorded, challenge)
+	return unpluggedLicense(
+		ctx,
+		u.hc,
+		ctt,
+		u.id,
+		u.cpn,
+		u.session,
+		u.params,
+		!u.recorded,
+		challenge,
+	)
 }
 
 func (u *unplugged) Read(ctx context.Context, out []int16) (int, error) {

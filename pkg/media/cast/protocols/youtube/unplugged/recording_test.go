@@ -14,12 +14,12 @@ func TestARecordingStartsAtTheFragmentHoldingThePosition(t *testing.T) {
 		{At: 10 * time.Second},
 	}
 	cases := map[time.Duration]int{
-		0:                      0,
-		4 * time.Second:        0,
-		5 * time.Second:        1,
-		7 * time.Second:        1,
-		10 * time.Second:       2,
-		10 * time.Minute:       2,
+		0:                       0,
+		4 * time.Second:         0,
+		5 * time.Second:         1,
+		7 * time.Second:         1,
+		10 * time.Second:        2,
+		10 * time.Minute:        2,
 		-100 * time.Millisecond: 0,
 	}
 	for at, want := range cases {

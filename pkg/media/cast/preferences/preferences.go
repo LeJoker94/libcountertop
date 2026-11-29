@@ -2,9 +2,9 @@ package preferences
 
 type YouTube struct {
 	Device, Music, Video, TV string
-	Skip                 []string
-	OnDemand             bool
-	KeepPlaying          bool
+	Skip                     []string
+	OnDemand                 bool
+	KeepPlaying              bool
 }
 type Settings struct {
 	YouTube YouTube

@@ -1,11 +1,9 @@
 package unplugged
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
@@ -24,7 +22,6 @@ type indexedTrack struct {
 	url       string
 	track     cenc.Track
 	fragments []cenc.Fragment
-	elst      bool
 }
 
 func (u *unplugged) recording(
@@ -84,9 +81,7 @@ func (u *unplugged) index(ctx context.Context, f *unpluggedFormat) (indexedTrack
 	if len(frags) == 0 {
 		return indexedTrack{}, fmt.Errorf("youtube tv: itag %d has no fragments", f.Itag)
 	}
-	return indexedTrack{
-		url: f.URL, track: track, fragments: frags, elst: bytes.Contains(init, []byte("elst")),
-	}, nil
+	return indexedTrack{url: f.URL, track: track, fragments: frags}, nil
 }
 
 func (u *unplugged) replay(ctx context.Context, t indexedTrack, from int, video bool) error {
@@ -95,7 +90,7 @@ func (u *unplugged) replay(ctx context.Context, t indexedTrack, from int, video 
 			return err
 		}
 	}
-	for n, f := range t.fragments[from:] {
+	for _, f := range t.fragments[from:] {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -106,41 +101,6 @@ func (u *unplugged) replay(ctx context.Context, t indexedTrack, from int, video 
 		samples, pssh, err := cenc.ParseFragment(t.track, b)
 		if err != nil {
 			return fmt.Errorf("youtube tv: fragment at %s: %w", f.At, err)
-		}
-		if n < 2 && len(samples) > 0 {
-			origin, based := u.p.Origin()
-			encrypted, bare := 0, 0
-			kids := map[string]bool{}
-			for _, s := range samples {
-				if !s.Encrypted {
-					continue
-				}
-				encrypted++
-				kids[fmt.Sprintf("%x", s.KeyID[:4])] = true
-				if s.IV == ([16]byte{}) && len(s.Subsamples) == 0 {
-					bare++
-				}
-			}
-			slog.Info(
-				"youtube tv recording fragment",
-				"video", video,
-				"n", n,
-				"timescale", t.track.Timescale,
-				"elst", t.elst,
-				"fragment at", f.At,
-				"fragment length", f.Duration,
-				"first sample", samples[0].At,
-				"samples", len(samples),
-				"encrypted", encrypted,
-				"no iv or map", bare,
-				"keys", kids,
-				"pssh", len(pssh),
-				"init pssh", len(t.track.PSSH),
-				"scheme", t.track.Scheme,
-				"track key", fmt.Sprintf("%x", t.track.KeyID[:4]),
-				"origin", origin,
-				"based", based,
-			)
 		}
 		if err := u.p.License(ctx, append(t.track.PSSH, pssh...)); err != nil {
 			return err
