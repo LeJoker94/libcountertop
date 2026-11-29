@@ -29,20 +29,15 @@ const (
 
 type Timers interface {
 	Stop() bool
+	Pause(id string)
+	Resume(id string)
+	Cancel(id string)
 }
 
 type View struct {
 	UI     *widgets.UI
 	Timers Timers
 	Again  func(w *gogui.Window, after time.Duration)
-
-	// Act calls a Home Assistant action with a timer_id, for the Split style's keys.
-	Act func(action, timerID string) error
-	// Domain names the integration whose pause/resume/cancel actions Act calls.
-	Domain func() string
-
-	// spawn runs a key's Home Assistant call off the screen's thread (safe.Go when nil).
-	spawn func(what string, f func())
 }
 
 type Scene struct {
@@ -229,8 +224,6 @@ func (v *View) dial(w *gogui.Window, c timer.Card, side float32) gogui.View {
 	return v.dialAs(w, c, side, "timer", "")
 }
 
-// dialAs draws a dial whose element ids start with id, so several can share a screen.
-// note, when set, is a third line under the name (the Split style writes "Paused" there).
 func (v *View) dialAs(w *gogui.Window, c timer.Card, side float32, id, note string) gogui.View {
 	pal := v.UI.Palette()
 	tint := v.tint(w, c, pal.Surface)

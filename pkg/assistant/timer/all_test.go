@@ -30,7 +30,10 @@ func TestEveryTimerIsListedInTheOrderItWasStarted(t *testing.T) {
 	ts.Event(started("eggs", 60))
 	ts.Event(started("rice", 900))
 
-	if got := ids(ts.Now()); len(got) != 3 || got[0] != "pasta" || got[1] != "eggs" || got[2] != "rice" {
+	if got := ids(
+		ts.Now(),
+	); len(got) != 3 || got[0] != "pasta" || got[1] != "eggs" ||
+		got[2] != "rice" {
 		t.Errorf("listed %v, want [pasta eggs rice]", got)
 	}
 }
@@ -76,7 +79,10 @@ func TestAFinishedTimerKeepsItsCellUntilTheRingStops(t *testing.T) {
 		t.Fatalf("got %+v, want eggs done in its place with nothing left", all)
 	}
 	if len(ts.held) != 1 {
-		t.Errorf("holding %d running timers, want 1: a finished timer is gone at both ends", len(ts.held))
+		t.Errorf(
+			"holding %d running timers, want 1: a finished timer is gone at both ends",
+			len(ts.held),
+		)
 	}
 
 	ts.Stop()

@@ -2762,9 +2762,8 @@ thermostat:
   temperature: Temperature
   waiting: Waiting for Home Assistant
 timer:
-  pause: "Pause"
+  failed: "Not sent"
   paused: "Paused"
-  resume: "Resume"
   up: "Time's up"
   stop: Stop
 timerstyle:

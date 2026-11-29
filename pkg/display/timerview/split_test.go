@@ -1,10 +1,11 @@
 package timerview
 
 import (
-	"errors"
-	gogui "github.com/go-gui-org/go-gui/gui"
+	"slices"
 	"testing"
 	"time"
+
+	gogui "github.com/go-gui-org/go-gui/gui"
 
 	"github.com/ygelfand/libcountertop/pkg/assistant/timer"
 	"github.com/ygelfand/libcountertop/pkg/display/theme"
@@ -49,91 +50,52 @@ func TestFiveTimersShowFourAndPlusOne(t *testing.T) {
 	}
 }
 
-type stopper struct{ stopped int }
-
-func (s *stopper) Stop() bool { s.stopped++; return true }
-
-type acted struct {
-	action, id string
-	calls      int
-	err        error
+type keys struct {
+	stopped int
+	asked   []string
 }
 
-func viewFor(s *stopper, a *acted) *View {
-	return &View{
-		Timers: s,
-		spawn:  func(_ string, f func()) { f() },
-		Act: func(action, id string) error {
-			a.action, a.id = action, id
-			a.calls++
-			return a.err
-		},
-	}
-}
+func (k *keys) Stop() bool       { k.stopped++; return true }
+func (k *keys) Pause(id string)  { k.asked = append(k.asked, "pause "+id) }
+func (k *keys) Resume(id string) { k.asked = append(k.asked, "resume "+id) }
+func (k *keys) Cancel(id string) { k.asked = append(k.asked, "cancel "+id) }
 
-func TestThePauseKeyPausesThatTimer(t *testing.T) {
-	var s stopper
-	var a acted
-	v := viewFor(&s, &a)
+func TestTheKeysPauseResumeAndCancelThatTimer(t *testing.T) {
+	var k keys
+	v := &View{Timers: &k}
 
 	v.press(timer.Entry{ID: "t1", Left: time.Minute}, opPause)()
-	if a.action != "voice_timer_control.pause" || a.id != "t1" {
-		t.Errorf("called %q with %q, want voice_timer_control.pause t1", a.action, a.id)
-	}
-
 	v.press(timer.Entry{ID: "t1", Paused: true}, opPause)()
-	if a.action != "voice_timer_control.resume" {
-		t.Errorf("paused timer called %q, want voice_timer_control.resume", a.action)
-	}
-
 	v.press(timer.Entry{ID: "t2"}, opCancel)()
-	if a.action != "voice_timer_control.cancel" || a.id != "t2" {
-		t.Errorf("called %q with %q, want voice_timer_control.cancel t2", a.action, a.id)
+	if want := []string{"pause t1", "resume t1", "cancel t2"}; !slices.Equal(k.asked, want) {
+		t.Errorf("asked %q, want %q", k.asked, want)
 	}
-	if s.stopped != 0 {
-		t.Errorf("stopped the ring %d times, want 0", s.stopped)
-	}
-}
-
-func TestTheDomainIsASetting(t *testing.T) {
-	var s stopper
-	var a acted
-	v := viewFor(&s, &a)
-	v.Domain = func() string { return "echolocal" }
-
-	v.press(timer.Entry{ID: "t1"}, opCancel)()
-	if a.action != "echolocal.cancel" {
-		t.Errorf("called %q, want echolocal.cancel", a.action)
+	if k.stopped != 0 {
+		t.Errorf("stopped the ring %d times, want 0", k.stopped)
 	}
 }
 
 func TestTheXOnAFinishedTimerOnlyStopsTheRing(t *testing.T) {
-	var s stopper
-	var a acted
-	v := viewFor(&s, &a)
+	var k keys
+	v := &View{Timers: &k}
 
 	v.press(timer.Entry{ID: "t1", Done: true}, opCancel)()
 	v.press(timer.Entry{ID: "t1", Done: true}, opPause)()
-	if a.calls != 0 {
-		t.Errorf("called Home Assistant %d times, want 0", a.calls)
+	if len(k.asked) != 0 {
+		t.Errorf("asked %q, want nothing", k.asked)
 	}
-	if s.stopped != 2 {
-		t.Errorf("stopped the ring %d times, want 2", s.stopped)
+	if k.stopped != 2 {
+		t.Errorf("stopped the ring %d times, want 2", k.stopped)
 	}
 }
 
-func TestAFailedCallOnlyLogs(t *testing.T) {
-	var s stopper
-	a := acted{err: errors.New("no voice timer t1")}
-	v := viewFor(&s, &a)
-
-	v.press(timer.Entry{ID: "t1"}, opCancel)()
-	if a.calls != 1 {
-		t.Errorf("called %d times, want 1", a.calls)
+func TestAFailedKeyIsWrittenInsideTheDial(t *testing.T) {
+	if got := dialNote(timer.Entry{Name: "eggs", Failed: true}); got != "Not sent" {
+		t.Errorf("failed dial note %q, want Not sent", got)
 	}
-
-	v.Act = nil
-	v.press(timer.Entry{ID: "t1"}, opCancel)() // no Act wired: must not panic
+	if got := dialNote(timer.Entry{Name: "eggs", Paused: true, Failed: true}); got != "Not sent" {
+		t.Errorf("failed paused dial note %q, want Not sent", got)
+	}
 }
 
 func TestSplitCoversWhileAnyTimerIsListed(t *testing.T) {
@@ -163,34 +125,16 @@ func TestShownEntriesAddARingWhenForgottenCellsLeftOnlyTheRing(t *testing.T) {
 	}
 }
 
-func TestAKeyNeverWaitsForHomeAssistant(t *testing.T) {
-	var s stopper
-	called := make(chan struct{})
-	v := &View{Timers: &s, Act: func(string, string) error {
-		time.Sleep(300 * time.Millisecond)
-		close(called)
-		return nil
-	}}
-
-	start := time.Now()
-	v.press(timer.Entry{ID: "t1"}, opPause)()
-	if took := time.Since(start); took > 100*time.Millisecond {
-		t.Errorf("the key held the screen for %s waiting for Home Assistant", took)
-	}
-	select {
-	case <-called:
-	case <-time.After(2 * time.Second):
-		t.Error("Home Assistant was never called")
-	}
-}
-
 func TestAFinishedCellSaysWhichTimerItIs(t *testing.T) {
 	got := cellLines(timer.Entry{Name: "eggs", Done: true})
 	if len(got) != 2 || got[0] != "eggs" || got[1] != "0:00 · Time's up" {
 		t.Errorf("finished cell reads %q, want [eggs, 0:00 · Time's up]", got)
 	}
 	if got := cellLines(timer.Entry{Name: "eggs", Paused: true}); len(got) != 0 {
-		t.Errorf("paused cell reads %q under the dial, want nothing: Paused goes inside the dial", got)
+		t.Errorf(
+			"paused cell reads %q under the dial, want nothing: Paused goes inside the dial",
+			got,
+		)
 	}
 	if got := cellLines(timer.Entry{Name: "eggs"}); len(got) != 0 {
 		t.Errorf("running cell reads %q, want nothing under the dial", got)
@@ -213,9 +157,8 @@ func TestACellAndItsDialHaveDifferentIDs(t *testing.T) {
 }
 
 func TestATapAnywhereOnAFinishedCellStopsTheRing(t *testing.T) {
-	var s stopper
-	var a acted
-	v := viewFor(&s, &a)
+	var k keys
+	v := &View{Timers: &k}
 	if v.cellTap(timer.Entry{ID: "t1"}) != nil {
 		t.Error("a running cell stops something when tapped")
 	}
@@ -224,8 +167,8 @@ func TestATapAnywhereOnAFinishedCellStopsTheRing(t *testing.T) {
 		t.Fatal("a finished cell does nothing when tapped")
 	}
 	tap()
-	if s.stopped != 1 || a.calls != 0 {
-		t.Errorf("stopped %d, called HA %d; want 1, 0", s.stopped, a.calls)
+	if k.stopped != 1 || len(k.asked) != 0 {
+		t.Errorf("stopped %d, asked %q; want 1, nothing", k.stopped, k.asked)
 	}
 }
 
@@ -258,7 +201,10 @@ func TestTheKeysAreIcons(t *testing.T) {
 }
 
 func TestTheKeyCirclesStandOutFromTheBackground(t *testing.T) {
-	pal := theme.Theme{Background: theme.Color{R: 0xf5, G: 0xf3, B: 0xef}, Surface: theme.Color{R: 0xff, G: 0xff, B: 0xff}}
+	pal := theme.Theme{
+		Background: theme.Color{R: 0xf5, G: 0xf3, B: 0xef},
+		Surface:    theme.Color{R: 0xff, G: 0xff, B: 0xff},
+	}
 	fill := roundKeyFill(pal)
 	back := gogui.RGB(0xf5, 0xf3, 0xef)
 	if fill.R == back.R && fill.G == back.G && fill.B == back.B {
@@ -270,12 +216,19 @@ func TestTheKeyCirclesStandOutFromTheBackground(t *testing.T) {
 }
 
 func TestTheDialAndKeysFitInEveryCell(t *testing.T) {
-	const gaps = 4 * 48 // two spacings and two paddings, generously
+	const gaps = 4 * 48
 	for n := 1; n <= 4; n++ {
 		for _, cell := range splitCells(n, 1920, 1200) {
 			dial, key := cellSizes(cell)
 			if wide := dial + 2*key + gaps; wide > cell.W {
-				t.Errorf("%d timers: dial %.0f + keys 2x%.0f + gaps = %.0f, wider than the cell %.0f", n, dial, key, wide, cell.W)
+				t.Errorf(
+					"%d timers: dial %.0f + keys 2x%.0f + gaps = %.0f, wider than the cell %.0f",
+					n,
+					dial,
+					key,
+					wide,
+					cell.W,
+				)
 			}
 			if dial > cell.H*0.7 {
 				t.Errorf("%d timers: dial %.0f too tall for the cell %.0f", n, dial, cell.H)
