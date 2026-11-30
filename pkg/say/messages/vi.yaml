@@ -2832,8 +2832,20 @@ thermostat:
   temperature: Nhiệt độ
   waiting: Đang chờ Home Assistant
 timer:
+  app: "Hẹn giờ"
+  cancel: "Hủy hẹn giờ"
+  name: "Tên"
+  new: "Hẹn giờ mới"
+  pause: "Tạm dừng"
+  preset: "{{.Minutes}} phút"
+  resume: "Tiếp tục"
+  start: "Bắt đầu"
+  failed: "Chưa gửi được"
+  paused: "Đã tạm dừng"
+  up: "Hết giờ"
   stop: Dừng
 timerstyle:
+  split: Chia màn hình
   banner: Banner
   bar: Thanh
   corner: Góc
