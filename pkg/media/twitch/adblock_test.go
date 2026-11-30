@@ -12,7 +12,6 @@ import (
 
 var base = time.Date(2026, 11, 29, 8, 0, 0, 0, time.UTC)
 
-// build makes a Twitch-like live playlist; kinds holds one letter per segment: l live, a ad.
 func build(seq int, start int, kinds, host string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:5\n"+
@@ -82,7 +81,6 @@ func TestAStartingAdSwitchesToTheStandInAndBack(t *testing.T) {
 	if first.MediaSequence != 10 {
 		t.Fatalf("first seq %d", first.MediaSequence)
 	}
-	// An ad starts after s3 on the main playlist: the stand-in covers s2..s6.
 	m := read(t, b.Rewrite(ctx, "", []byte(build(12, 2, "llaaa", "main"))))
 	if asked != 1 || !strings.Contains(m.Segments[len(m.Segments)-1].URI, "backup") {
 		t.Fatalf("stand-in not used: %s", uris(m))
@@ -90,7 +88,6 @@ func TestAStartingAdSwitchesToTheStandInAndBack(t *testing.T) {
 	if m.MediaSequence != 12 || len(m.Segments) != 5 {
 		t.Fatalf("stand-in seq %d, %d segments, want 12 and 5", m.MediaSequence, len(m.Segments))
 	}
-	// The ad is over: the main playlist carries on with the same numbers.
 	back := read(t, b.Rewrite(ctx, "", []byte(build(15, 5, "llll", "main"))))
 	if back.MediaSequence != 15 || uris(back) != "s5.ts s6.ts s7.ts s8.ts" {
 		t.Fatalf("back seq %d, %s", back.MediaSequence, uris(back))

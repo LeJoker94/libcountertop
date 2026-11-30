@@ -15,7 +15,6 @@ const (
 	remembered = 400
 )
 
-// segment is one media segment of a playlist, with the tags that belong to it.
 type segment struct {
 	extinf string
 	title  string
@@ -34,7 +33,6 @@ type mediaPlaylist struct {
 	segments []segment
 }
 
-// parse reads a media playlist, keeping only what a plain HLS player needs.
 func parse(text string) mediaPlaylist {
 	var p mediaPlaylist
 	var cur segment
@@ -71,8 +69,7 @@ func parse(text string) mediaPlaylist {
 	return p
 }
 
-// ad tells a stitched ad segment: Twitch titles live segments "live" and ads after the
-// advertiser. Past broadcasts have no titles at all.
+// Twitch titles live segments "live" and ads after the advertiser; past broadcasts have none.
 func (s segment) ad() bool { return s.title != "" && s.title != "live" }
 
 func (p mediaPlaylist) ads() (ads, live int, late bool) {
@@ -89,8 +86,6 @@ func (p mediaPlaylist) ads() (ads, live int, late bool) {
 	return ads, live, late
 }
 
-// needsBackup: an ad has started after the stream, or nothing but ads is left. Ads only at
-// the start mean one is ending, and dropping them is enough.
 func (p mediaPlaylist) needsBackup() bool {
 	ads, live, late := p.ads()
 	return ads > 0 && (late || live == 0)
@@ -126,16 +121,10 @@ func (p mediaPlaylist) write() string {
 	return b.String()
 }
 
-// Blocker rewrites one live stream's media playlists: stitched ads go, an ad-free playlist
-// of another player type stands in while an ad runs, and segments keep one sequence by
-// their wall clock time, whichever playlist they came from.
 type Blocker struct {
-	// Backup fetches the ad-free stand-in playlist; nil turns blocking off and only cleans.
 	Backup func(ctx context.Context) (string, error)
-	// Block turns ad removal on.
-	Block bool
-	// Leak hears about an ad that played anyway.
-	Leak func()
+	Block  bool
+	Leak   func()
 
 	mu    sync.Mutex
 	seen  []stamp
@@ -148,7 +137,6 @@ type stamp struct {
 	seq int
 }
 
-// Rewrite is an hls.Options.Rewrite.
 func (b *Blocker) Rewrite(ctx context.Context, _ string, body []byte) []byte {
 	p := parse(string(body))
 	if p.ended || p.event {
@@ -186,8 +174,6 @@ func (b *Blocker) unad(ctx context.Context, p mediaPlaylist) mediaPlaylist {
 	return p
 }
 
-// renumber gives every segment the sequence number it got the first time its wall clock time
-// was seen, so switching playlists never moves the player backwards or skips.
 func (b *Blocker) renumber(p mediaPlaylist) mediaPlaylist {
 	for _, s := range p.segments {
 		if s.at.IsZero() {
@@ -222,7 +208,6 @@ func (b *Blocker) renumber(p mediaPlaylist) mediaPlaylist {
 	if over := len(b.seen) - remembered; over > 0 {
 		b.seen = append([]stamp(nil), b.seen[over:]...)
 	}
-	// Keep the run of consecutive numbers that ends with the newest segment.
 	end := len(seqs) - 1
 	for end >= 0 && seqs[end] < 0 {
 		end--

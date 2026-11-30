@@ -17,7 +17,6 @@ const (
 	thumbW, thumbH = 440, 248
 	boxW, boxH     = 285, 380
 
-	// Sections, and the rows the app shows; see Service.Sections.
 	SectionLive      = "live"
 	SectionFollowing = "following"
 
@@ -54,7 +53,6 @@ type Letter struct {
 	Size  int
 }
 
-// Query narrows a section's list; Genre is a category (game) name.
 type Query struct {
 	Sort      string
 	Unwatched bool
@@ -68,7 +66,6 @@ type Category struct {
 	Blend string
 }
 
-// Item is a live stream ("live"), a past broadcast ("vod") or a channel ("channel").
 type Item struct {
 	RatingKey string
 	Key       string
@@ -92,7 +89,6 @@ type Item struct {
 	Subtitles []Subtitle
 	Provider  string
 
-	// Login is the channel; Viewers counts a live stream's audience.
 	Login   string
 	Viewers int
 }
@@ -126,8 +122,6 @@ func (i Item) Progress() float64 {
 	}
 	return min(float64(i.Offset)/float64(i.Duration), 1)
 }
-
-// What Twitch's GraphQL sends back.
 
 type gqlStream struct {
 	ID              string
@@ -195,7 +189,6 @@ func vodItem(v gqlVideo, login, name string) Item {
 	return it
 }
 
-// cursors remembers the cursor that opens each page of a list, as Twitch pages by cursor.
 type cursors struct {
 	mu   sync.Mutex
 	next map[string]string
@@ -227,7 +220,6 @@ func after(cur string) string {
 	return ",after:" + quote(cur)
 }
 
-// TopStreams lists the most watched live streams, or one category's.
 func (c *Client) TopStreams(
 	ctx context.Context,
 	game, cursor string,
@@ -262,7 +254,6 @@ func (c *Client) TopStreams(
 	return out, next, nil
 }
 
-// Games lists categories by viewers.
 func (c *Client) Games(ctx context.Context, n int) ([]Category, error) {
 	q := fmt.Sprintf("{games(first:%d,options:{sort:VIEWER_COUNT}){edges{cursor "+
 		"node{name displayName boxArtURL(width:%d,height:%d) viewersCount}}}}", n, boxW, boxH)
@@ -309,7 +300,6 @@ func channelItem(u gqlUser) Item {
 	return it
 }
 
-// Search finds channels, live ones first, an exact login on top.
 func (c *Client) Search(ctx context.Context, text string) ([]Item, error) {
 	fields := "{login displayName profileImageURL(width:150) stream{viewersCount}}"
 	var found struct {
@@ -357,7 +347,6 @@ func (c *Client) Search(ctx context.Context, text string) ([]Item, error) {
 	return out, nil
 }
 
-// Channel is one channel's live stream (when on air) and past broadcasts.
 func (c *Client) Channel(ctx context.Context, login string) (Item, []Item, error) {
 	q := fmt.Sprintf("{user(login:%s){login displayName profileImageURL(width:300) "+
 		"stream{%s} videos(first:%d,type:ARCHIVE,sort:TIME){edges{cursor node{id title "+
@@ -396,7 +385,6 @@ func (c *Client) Channel(ctx context.Context, login string) (Item, []Item, error
 	return ch, items, nil
 }
 
-// Live is one channel's stream when it is on air.
 func (c *Client) Live(ctx context.Context, login string) (Item, error) {
 	ch, items, err := c.Channel(ctx, login)
 	if err != nil {
@@ -408,7 +396,6 @@ func (c *Client) Live(ctx context.Context, login string) (Item, error) {
 	return ch, ErrOffline
 }
 
-// Video is one past broadcast.
 func (c *Client) Video(ctx context.Context, id string) (Item, error) {
 	q := fmt.Sprintf("{video(id:%s){id title lengthSeconds viewCount createdAt "+
 		"previewThumbnailURL(width:%d,height:%d) game{displayName} owner{login displayName}}}",
@@ -428,7 +415,6 @@ func (c *Client) Video(ctx context.Context, id string) (Item, error) {
 	return vodItem(r.Video.gqlVideo, r.Video.Owner.Login, r.Video.Owner.DisplayName), nil
 }
 
-// Followed lists the signed-in user's followed channels that are live.
 func (c *Client) Followed(ctx context.Context, user, cursor string, n int) ([]Item, string, error) {
 	q := url.Values{"user_id": {user}, "first": {strconv.Itoa(n)}}
 	if cursor != "" {
@@ -462,7 +448,6 @@ func (c *Client) Followed(ctx context.Context, user, cursor string, n int) ([]It
 	return out, r.Pagination.Cursor, nil
 }
 
-// Follows lists the channels the signed-in user follows, with their avatars.
 func (c *Client) Follows(ctx context.Context, user, cursor string, n int) ([]Item, string, error) {
 	q := url.Values{"user_id": {user}, "first": {strconv.Itoa(n)}}
 	if cursor != "" {

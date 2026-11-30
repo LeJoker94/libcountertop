@@ -212,9 +212,8 @@ type Options struct {
 	Marks     func() Marks
 	Redraws   []Watch
 
-	Boards map[string]Board
-	Views  []func(shell.View) *Screen
-	// VideoLayers are drawn over the video page; see playerview.Dependencies.VideoLayers.
+	Boards      map[string]Board
+	Views       []func(shell.View) *Screen
 	VideoLayers []func(w *gogui.Window, vw, vh int, shown bool) gogui.View
 }
 

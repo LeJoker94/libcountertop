@@ -385,7 +385,6 @@ func (*fastSource) Fast() {}
 
 func (*fastSource) Showing() playback.Showing { return playback.Showing{Length: time.Hour} }
 
-// liveFast can be read ahead but has no length, like a live channel.
 type liveFast struct{ endless }
 
 func (*liveFast) Fast() {}

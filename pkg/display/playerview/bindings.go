@@ -34,9 +34,7 @@ type Dependencies struct {
 	Muted            func() bool
 	BluetoothSources func() shell.View
 	Mini             func() bool
-	// VideoLayers draw over the video page, for example an app's chat. Each gets the window,
-	// its size and whether the controls are shown, and returns nil when it has nothing to show.
-	VideoLayers []func(w *gogui.Window, vw, vh int, shown bool) gogui.View
+	VideoLayers      []func(w *gogui.Window, vw, vh int, shown bool) gogui.View
 }
 type Renderer struct {
 	options Dependencies

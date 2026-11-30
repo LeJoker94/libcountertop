@@ -31,7 +31,6 @@ const (
 type Status int
 
 const (
-	// Ready browses anonymously or signed in.
 	Ready Status = iota
 	Signing
 )
@@ -152,8 +151,10 @@ func (s *Service) renewToken(ctx context.Context) error {
 	l, err := s.client.RenewToken(ctx, c.Refresh)
 	if err != nil {
 		slog.Warn("twitch sign-in renewal", "err", err)
-		s.forget()
-		return ErrToken
+		if errors.Is(err, ErrToken) {
+			s.forget()
+		}
+		return err
 	}
 	return s.o.Settings.Update(func(t *schema.Twitch) { t.Access, t.Refresh = l.Access, l.Refresh })
 }
@@ -174,7 +175,6 @@ func (s *Service) Status() Status {
 
 func (s *Service) SignedIn() bool { return s.o.Settings.Read().SignedIn() }
 
-// User is the signed-in Twitch name.
 func (s *Service) User() string {
 	c := s.o.Settings.Read()
 	if c.Name != "" {
@@ -183,7 +183,6 @@ func (s *Service) User() string {
 	return c.Login
 }
 
-// Open refreshes what went stale since the app was last open.
 func (s *Service) Open() {
 	s.mu.Lock()
 	old := func(at time.Time) bool { return time.Since(at) > stale }
@@ -325,7 +324,6 @@ func (s *Service) Play(it Item, resume bool) error {
 	return s.player.Play(it, from)
 }
 
-// Sections are Following (when signed in) and Browse.
 func (s *Service) Sections() ([]Section, bool, error) {
 	var out []Section
 	if s.SignedIn() {
@@ -377,7 +375,6 @@ func (s *Service) Rows(section string) ([]Hub, bool, error) {
 		})
 }
 
-// browse is the most watched live streams, then a row for each top category.
 func (s *Service) browse(ctx context.Context) ([]Hub, error) {
 	items, _, err := s.client.TopStreams(ctx, "", "", pageSize)
 	if err != nil {
@@ -422,7 +419,6 @@ func (s *Service) SeeAll(identifier string) ([]Item, bool, error) {
 
 func PageSize() int { return pageSize }
 
-// Page lists a section: followed channels, or live streams (of one category).
 func (s *Service) Page(section string, q Query, n int) ([]Item, int, bool, error) {
 	list := section + "|" + q.Genre
 	key := list + "#" + strconv.Itoa(n)
@@ -486,7 +482,6 @@ func (s *Service) Categories(section string) ([]Category, bool, error) {
 		})
 }
 
-// Children are a channel's live stream and past broadcasts.
 func (s *Service) Children(id string) ([]Item, bool, error) {
 	return load(s, func() *shelf[Item] { return keyed(s.children, id) },
 		func(ctx context.Context) ([]Item, int, error) {
@@ -543,7 +538,7 @@ func (s *Service) Search(q string) ([]Hub, bool, error) {
 		})
 }
 
-// Picture is the image's own address: Twitch's CDN sizes images in the URL.
+// Twitch's CDN sizes images in the URL.
 func (s *Service) Picture(path string, _, _ int) string { return path }
 
 func (s *Service) Tinted(path, _ string, w, h int) string { return s.Picture(path, w, h) }
@@ -567,7 +562,6 @@ func (s *Service) Fetch(ctx context.Context, picture string) ([]byte, error) {
 	return readMost(res, pictureMost)
 }
 
-// SetWatched and SetSubtitle have nothing to do on Twitch.
 func (s *Service) SetWatched(Item, bool) error      { return nil }
 func (s *Service) SetSubtitle(Item, Subtitle) error { return nil }
 func (s *Service) LibraryRefreshing(string) bool    { return false }
@@ -604,7 +598,6 @@ func (s *Service) forgetRows(section string) {
 	s.redraw()
 }
 
-// played reloads the title shown after a past broadcast stops, for its resume point.
 func (s *Service) played() {
 	s.mu.Lock()
 	for _, sh := range s.details {

@@ -22,7 +22,6 @@ const (
 	lastPlayer   = "picture-by-picture"
 )
 
-// Variant is one quality of a stream.
 type Variant struct {
 	Name   string
 	URL    string
@@ -34,7 +33,6 @@ type access struct {
 	Signature string
 }
 
-// token asks for a playback token, as the signed-in user when there is one.
 func (c *Client) token(ctx context.Context, it Item, player string) (access, error) {
 	vod := it.Type == "vod"
 	login, id := it.Login, ""
@@ -99,7 +97,7 @@ var (
 	resolution = regexp.MustCompile(`RESOLUTION=\d+x(\d+)`)
 )
 
-// variants reads the master playlist by hand: Twitch's own tags are not standard HLS.
+// Twitch's master playlist tags are not standard HLS.
 func variants(master string) []Variant {
 	var out []Variant
 	name, height := "", 0
@@ -148,7 +146,6 @@ func (c *Client) fetchText(ctx context.Context, u string) (string, int, error) {
 	return string(body), res.StatusCode, nil
 }
 
-// Variants are a stream's qualities for one player type, best first, without audio only.
 func (c *Client) Variants(ctx context.Context, it Item, player string) ([]Variant, error) {
 	t, err := c.token(ctx, it, player)
 	if err != nil {
@@ -178,8 +175,6 @@ func (c *Client) Variants(ctx context.Context, it Item, player string) ([]Varian
 	return out, nil
 }
 
-// Pick chooses the quality called want, else the best one no taller than tallest (the
-// screen: a bigger picture only costs decoding and bandwidth).
 func Pick(vs []Variant, want string, tallest int) Variant {
 	for _, v := range vs {
 		if want != "" && v.Name == want {
@@ -194,8 +189,6 @@ func Pick(vs []Variant, want string, tallest int) Variant {
 	return vs[len(vs)-1]
 }
 
-// subOnly rebuilds a subscriber-only past broadcast's playlists from the CDN path its
-// seek previews live under.
 func (c *Client) subOnly(ctx context.Context, it Item) ([]Variant, error) {
 	var r struct {
 		Video *struct {

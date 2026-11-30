@@ -23,7 +23,6 @@ const (
 	fallbackHue = "#bf94ff"
 )
 
-// Message is one chat line.
 type Message struct {
 	Name   string
 	Color  string
@@ -32,7 +31,6 @@ type Message struct {
 	At     time.Time
 }
 
-// Chat reads one channel's chat anonymously, keeping the newest lines.
 type Chat struct {
 	Changed func()
 
@@ -42,7 +40,6 @@ type Chat struct {
 	login  string
 }
 
-// Join follows a channel's chat; an empty login leaves.
 func (c *Chat) Join(login string) {
 	login = strings.ToLower(login)
 	c.mu.Lock()
@@ -68,7 +65,6 @@ func (c *Chat) Join(login string) {
 	safe.Go("twitch chat", func() { c.run(ctx, login) })
 }
 
-// Lines are the newest messages, oldest first.
 func (c *Chat) Lines() []Message {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -195,7 +191,6 @@ func privmsg(line string) (Message, bool) {
 	return m, m.Name != ""
 }
 
-// readable keeps a name colour bright enough to read on the dark chat background.
 func readable(c string) string {
 	if !hexColor.MatchString(c) {
 		return fallbackHue

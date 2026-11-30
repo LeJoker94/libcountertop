@@ -30,9 +30,9 @@ const (
 	usherURL = "https://usher.ttvnw.net/"
 	spadeURL = "https://spade.twitch.tv/track"
 
-	// webClient is the web player's client id, for anonymous GraphQL.
+	// Twitch web player's client id.
 	webClient = "kd1unb4b3q4t58fwlpcbzcbnm76a8fp"
-	// tvClient is the Twitch TV app's client id: device sign-in, Helix and private GraphQL.
+	// Twitch TV app's client id.
 	tvClient = "ue6666qo983tsx6so1t0vnawi233wa"
 
 	tokenHash  = "0828119ded1c13477966434e15800ff57ddacf13ba1911c129dc2200705b0712"
@@ -53,15 +53,19 @@ var (
 	ErrEmpty   = errors.New("twitch: nothing here")
 )
 
-// Client talks to Twitch for one device; a signed-in user adds their token.
 type Client struct {
 	HTTP   *http.Client
 	Device string
-	// Token returns the current access token, empty when signed out.
-	Token func() string
-	// Renew trades the refresh token for a new access token after a 401.
-	Renew func(context.Context) error
+	Token  func() string
+	Renew  func(context.Context) error
 }
+
+type statusError struct {
+	Code int
+	text string
+}
+
+func (e statusError) Error() string { return e.text }
 
 func (c *Client) do(req *http.Request, out any) error {
 	res, err := c.HTTP.Do(req)
@@ -79,10 +83,11 @@ func (c *Client) do(req *http.Request, out any) error {
 	case res.StatusCode >= 300:
 		var e struct{ Message string }
 		_ = json.Unmarshal(body, &e)
+		text := fmt.Sprintf("twitch: %s: HTTP %d", req.URL.Path, res.StatusCode)
 		if e.Message != "" {
-			return fmt.Errorf("twitch: %s: %s", req.URL.Path, e.Message)
+			text = fmt.Sprintf("twitch: %s: %s", req.URL.Path, e.Message)
 		}
-		return fmt.Errorf("twitch: %s: HTTP %d", req.URL.Path, res.StatusCode)
+		return statusError{Code: res.StatusCode, text: text}
 	}
 	if out == nil {
 		return nil
@@ -108,7 +113,6 @@ func jsonRequest(ctx context.Context, u string, in any) (*http.Request, error) {
 
 type gqlError struct{ Message string }
 
-// query runs a raw GraphQL query anonymously, as the web player.
 func (c *Client) query(ctx context.Context, q string, out any) error {
 	ctx, cancel := context.WithTimeout(ctx, callTime)
 	defer cancel()
@@ -148,7 +152,6 @@ func operation(name, hash string, vars map[string]any) persisted {
 	}
 }
 
-// gql posts a body, as the TV app when signed in (user set) or as the web player.
 func (c *Client) gql(ctx context.Context, body any, user bool, extra http.Header, out any) error {
 	ctx, cancel := context.WithTimeout(ctx, callTime)
 	defer cancel()
@@ -171,7 +174,6 @@ func (c *Client) gql(ctx context.Context, body any, user bool, extra http.Header
 
 func (c *Client) signedIn() bool { return c.Token != nil && c.Token() != "" }
 
-// helix calls the public API with the user's token, renewing it once on a 401.
 func (c *Client) helix(ctx context.Context, path string, q url.Values, out any) error {
 	if !c.signedIn() {
 		return ErrToken
@@ -201,7 +203,6 @@ func (c *Client) helix(ctx context.Context, path string, q url.Values, out any) 
 	return err
 }
 
-// form posts to the OAuth endpoints.
 func (c *Client) form(ctx context.Context, path string, v url.Values, out any) error {
 	ctx, cancel := context.WithTimeout(ctx, callTime)
 	defer cancel()
@@ -214,7 +215,6 @@ func (c *Client) form(ctx context.Context, path string, v url.Values, out any) e
 	return c.do(req, out)
 }
 
-// quote makes a GraphQL string literal.
 func quote(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)

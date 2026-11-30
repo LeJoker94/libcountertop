@@ -3,6 +3,7 @@ package twitch
 import (
 	"context"
 	"errors"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -14,7 +15,6 @@ const (
 	grantDevice = "urn:ietf:params:oauth:grant-type:device_code"
 )
 
-// Code is a device sign-in waiting for approval at twitch.tv/activate.
 type Code struct {
 	Code    string
 	URL     string
@@ -24,7 +24,6 @@ type Code struct {
 	Expires time.Time
 }
 
-// Login is a signed-in Twitch user.
 type Login struct {
 	Access, Refresh string
 	User, Login     string
@@ -101,7 +100,6 @@ func (c *Client) Await(ctx context.Context, code Code) (Login, error) {
 		case strings.Contains(msg, "slow"):
 			wait += 5 * time.Second
 		case strings.Contains(msg, "twitch: id.twitch.tv"):
-			// a network error: try again
 		case err != nil:
 			return Login{}, err
 		}
@@ -131,13 +129,15 @@ func (c *Client) validate(ctx context.Context, access string) (identity, error) 
 	return who, err
 }
 
-// RenewToken trades a refresh token for a new pair. Refresh tokens work once, so callers
-// must not renew in parallel.
 func (c *Client) RenewToken(ctx context.Context, refresh string) (Login, error) {
 	var r token
 	if err := c.form(ctx, "token", url.Values{
 		"client_id": {tvClient}, "grant_type": {"refresh_token"}, "refresh_token": {refresh},
 	}, &r); err != nil {
+		var se statusError
+		if errors.As(err, &se) && se.Code == http.StatusBadRequest {
+			return Login{}, ErrToken
+		}
 		return Login{}, err
 	}
 	if r.Access == "" {
@@ -149,7 +149,6 @@ func (c *Client) RenewToken(ctx context.Context, refresh string) (Login, error) 
 	return Login{Access: r.Access, Refresh: r.Refresh}, nil
 }
 
-// Revoke ends the sign-in on Twitch's side.
 func (c *Client) Revoke(ctx context.Context, access string) error {
 	return c.form(ctx, "revoke", url.Values{"client_id": {tvClient}, "token": {access}}, nil)
 }

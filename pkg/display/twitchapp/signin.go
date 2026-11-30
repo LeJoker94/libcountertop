@@ -12,7 +12,7 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/say"
 )
 
-// twitchPurple is Twitch's brand colour, used for the sign-in mark.
+// Twitch's brand purple.
 var twitchPurple = gogui.RGB(0x91, 0x46, 0xff)
 
 func (a *App) mark() gogui.View {

@@ -124,8 +124,6 @@ func glyph(it twitch.Item) string {
 
 func heading(it twitch.Item) string { return it.Title }
 
-// detail is a card's second line: who watches a live stream and what it plays, the channel
-// and length of a past broadcast.
 func detail(it twitch.Item) string {
 	switch it.Type {
 	case "live":
@@ -151,7 +149,6 @@ func detail(it twitch.Item) string {
 	return ""
 }
 
-// viewers shortens an audience: 950, 12.3K, 1.2M.
 func viewers(n int) string {
 	switch {
 	case n >= 1_000_000:

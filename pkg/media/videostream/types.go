@@ -31,8 +31,7 @@ type Stream struct {
 	Over          Overlay
 	Started       func()
 	Waiting       func(bool)
-	// Played, when set, hears the running count of pictures shown and dropped.
-	Played func(shown, dropped int)
+	Played        func(shown, dropped int)
 }
 
 type Band struct {

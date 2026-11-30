@@ -16,16 +16,12 @@ const (
 	idsEvery    = 10
 )
 
-// Points earns channel points while a signed-in user watches: a minute-watched beacon each
-// minute, and the bonus chest claimed when it appears.
 type Points struct {
-	Client *Client
-	User   string
-	// Claimed hears about each claimed bonus and the new total.
+	Client  *Client
+	User    string
 	Claimed func(earned, total int)
 }
 
-// Run earns points on one channel until ctx ends; playing says whether video is moving.
 func (p *Points) Run(ctx context.Context, login string, playing func() bool) {
 	var channel, broadcast string
 	for beat := 0; ; beat++ {

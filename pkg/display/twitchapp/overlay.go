@@ -19,9 +19,6 @@ const (
 	chatShown  = 14
 )
 
-// VideoLayer draws Twitch's part over the video page: chat on the side, a note such as
-// claimed points, and, while the controls show, the player's settings. It is nil when
-// the video is not a Twitch stream.
 func (a *App) VideoLayer(w *gogui.Window, vw, vh int, shown bool) gogui.View {
 	p := a.o.Twitch.Player()
 	it, ok := p.Now()
@@ -109,7 +106,6 @@ func (a *App) toast(text string) gogui.View {
 	})
 }
 
-// gear opens the player's settings: quality, chat, ad blocking and points.
 func (a *App) gear(it twitch.Item) gogui.View {
 	a.mu.Lock()
 	open := a.sheet
@@ -198,7 +194,6 @@ func (a *App) sheetView(it twitch.Item) gogui.View {
 	})
 }
 
-// restart plays the stream again with the new choices.
 func (a *App) restart(it twitch.Item) {
 	a.mu.Lock()
 	a.sheet = false

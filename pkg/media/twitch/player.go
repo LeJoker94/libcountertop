@@ -17,9 +17,7 @@ import (
 
 const (
 	watchEvery = time.Second
-	// A live stream that fails is reloaded with a fresh token this many times.
-	reloads = 3
-	// Resume points closer than this to either end are not kept.
+	reloads    = 3
 	resumeEdge = 15 * time.Second
 )
 
@@ -32,7 +30,6 @@ type PlayerOptions struct {
 	Changed  func()
 }
 
-// Choices are what the player reads from the app's settings at each play.
 type Choices struct {
 	AdBlock bool
 	Chat    bool
@@ -58,20 +55,16 @@ type Player struct {
 	picked  string
 	pickFor string
 	stopped func(Item)
-	// caps holds, per channel, the tallest picture Auto found the decoder keeps up with.
-	caps map[string]int
-	// upWait is how long a channel must play smoothly before Auto tries a better quality;
-	// it doubles each time a try fails. probing marks the play that is such a try.
+	caps    map[string]int
 	upWait  map[string]time.Duration
 	probing map[string]bool
 }
 
 type playing struct {
-	item   Item
-	height int
-	auto   bool
-	began  time.Time
-	// The drop window Auto judges by.
+	item                 Item
+	height               int
+	auto                 bool
+	began                time.Time
 	winAt                time.Time
 	winShown, winDropped int
 	stepping             bool
@@ -82,6 +75,13 @@ type playing struct {
 	ended                bool
 	tries                int
 	from                 time.Duration
+}
+
+func (n *playing) position() time.Duration {
+	if n.item.Type != "vod" {
+		return 0
+	}
+	return n.at
 }
 
 func NewPlayer(o PlayerOptions, c *Client, choices func() Choices) *Player {
@@ -108,14 +108,12 @@ func (p *Player) SetQuality(it Item, name string) {
 	p.mu.Unlock()
 }
 
-// Qualities are the playing stream's qualities, best first.
 func (p *Player) Qualities() []Variant {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return append([]Variant(nil), p.quality...)
 }
 
-// Toast is a short note to show over the video, such as claimed points.
 func (p *Player) Toast() string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -224,19 +222,15 @@ func (p *Player) start(it Item, from time.Duration, tries int) error {
 }
 
 const (
-	settleTime = 4 * time.Second
-	judgeEvery = 5 * time.Second
-	judgeLeast = 100
-	dropsMost  = 0.15
-	// Auto tries one quality up after playing this smoothly for upFirst, waiting twice as
-	// long after each failed try, up to upLongest.
+	settleTime  = 4 * time.Second
+	judgeEvery  = 5 * time.Second
+	judgeLeast  = 100
+	dropsMost   = 0.15
 	dropsSmooth = 0.02
 	upFirst     = 2 * time.Minute
 	upLongest   = 30 * time.Minute
 )
 
-// played watches the decoder while Auto chooses: when it drops too many pictures, the
-// stream steps down one quality, and the channel keeps that ceiling for the session.
 func (p *Player) played(shown, dropped int) {
 	p.mu.Lock()
 	now := p.playing
@@ -281,12 +275,12 @@ func (p *Player) played(shown, dropped int) {
 	}
 	now.stepping = true
 	p.caps[now.item.Login] = lower
-	it := now.item
+	it, from := now.item, now.position()
 	p.mu.Unlock()
 	slog.Info("twitch auto steps down", "channel", it.Login, "dropped", dd, "shown", ds,
 		"to", lower)
 	safe.Go("twitch step down", func() {
-		if err := p.Play(it, 0); err != nil {
+		if err := p.Play(it, from); err != nil {
 			slog.Warn("twitch step down", "channel", it.Login, "err", err)
 		}
 	})
@@ -299,8 +293,6 @@ func (p *Player) wait(login string) time.Duration {
 	return upFirst
 }
 
-// maybeUp tries the next better quality once the stream has played smoothly long enough;
-// p.mu is held.
 func (p *Player) maybeUp(now *playing, share float64) {
 	if share > dropsSmooth {
 		now.smoothSince = time.Time{}
@@ -326,18 +318,15 @@ func (p *Player) maybeUp(now *playing, share float64) {
 	now.stepping = true
 	p.caps[login] = higher
 	p.probing[login] = true
-	it := now.item
+	it, from := now.item, now.position()
 	slog.Info("twitch auto steps up", "channel", login, "to", higher, "after", p.wait(login))
 	safe.Go("twitch step up", func() {
-		if err := p.Play(it, 0); err != nil {
+		if err := p.Play(it, from); err != nil {
 			slog.Warn("twitch step up", "channel", login, "err", err)
 		}
 	})
 }
 
-// tallest is the picture height Auto may fetch: as much as the decoder takes. A sharper
-// source scaled down looks better than the screen's own size, and Auto steps down when the
-// decoder falls behind.
 func (p *Player) tallest() int { return p.o.Tallest }
 
 func (p *Player) rewrite(ctx context.Context, u string, body []byte) []byte {
@@ -350,8 +339,6 @@ func (p *Player) rewrite(ctx context.Context, u string, body []byte) []byte {
 	return b.Rewrite(ctx, u, body)
 }
 
-// backup fetches the ad-free stand-in: the same quality from another player type, the
-// small picture-in-picture one as the last resort.
 func (p *Player) backup(it Item, quality string) func(context.Context) (string, error) {
 	var (
 		mu  sync.Mutex
@@ -433,7 +420,6 @@ func (p *Player) remember(now *playing, player *urlplayer.Player) {
 	p.resumes[now.item.Key] = at
 }
 
-// Resume is where a past broadcast stopped on this panel.
 func (p *Player) Resume(it Item) time.Duration {
 	p.mu.Lock()
 	defer p.mu.Unlock()
