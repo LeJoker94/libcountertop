@@ -15,9 +15,9 @@ func TestFragmentSamplesInterleaveByTime(t *testing.T) {
 			{ID: 1, TimeScale: 90000, Codec: &mp4codecs.H264{}},
 			{ID: 2, TimeScale: 48000, Codec: &mp4codecs.MPEG4Audio{
 				Config: mpeg4audio.AudioSpecificConfig{
-					Type:         mpeg4audio.ObjectTypeAACLC,
-					SampleRate:   48000,
-					ChannelCount: 2,
+					Type:          mpeg4audio.ObjectTypeAACLC,
+					SampleRate:    48000,
+					ChannelConfig: 2,
 				},
 			}},
 		}},
