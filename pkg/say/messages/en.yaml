@@ -2922,6 +2922,18 @@ tv:
   youtube: YouTube TV
 twitch:
   app: Twitch
+  group:
+    twitch: Twitch
+  setting:
+    chat:
+      _: Twitch chat
+      help: Shows live chat next to the stream
+    adblock:
+      _: Twitch ad blocking
+      help: Drops the ads Twitch stitches into live streams and plays an ad-free copy meanwhile
+    points:
+      _: Twitch channel points
+      help: Earns watch-time points and claims the bonus chest while you watch
   auto: Auto
   player: Player
   asking: Getting a sign-in code…

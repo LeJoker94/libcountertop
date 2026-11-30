@@ -18,10 +18,13 @@ func Build(
 	if player.Changed == nil {
 		player.Changed = p.Redraw
 	}
-	return New(Options{
+	s := New(Options{
 		Settings: settings,
+		Device:   p.Screen,
 		HTTP:     fetch.Client(3 * callTime),
 		Player:   player,
 		Redraw:   p.Redraw,
 	})
+	p.Settings.Add(s.Settings())
+	return s
 }

@@ -83,6 +83,7 @@ func DefaultShared() Shared {
 		Thermostat: DefaultThermostat(),
 		Todo:       DefaultTodo(),
 		TV:         DefaultTV(),
+		Twitch:     DefaultTwitch(),
 		Update:     DefaultUpdate(),
 		Visual:     DefaultVisualSettings(),
 		Voice:      DefaultVoice(),

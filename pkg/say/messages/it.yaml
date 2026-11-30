@@ -2908,6 +2908,18 @@ tv:
   youtube: YouTube TV
 twitch:
   app: Twitch
+  group:
+    twitch: Twitch
+  setting:
+    chat:
+      _: Chat di Twitch
+      help: Mostra la chat accanto alla diretta
+    adblock:
+      _: Blocca pubblicità di Twitch
+      help: Toglie la pubblicità che Twitch inserisce nelle dirette e intanto riproduce una copia senza
+    points:
+      _: Punti canale di Twitch
+      help: Accumula punti guardando e apre il forziere bonus
   auto: Automatica
   player: Lettore
   asking: Richiesta del codice di accesso…

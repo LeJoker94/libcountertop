@@ -2907,6 +2907,18 @@ tv:
   youtube: YouTube TV
 twitch:
   app: Twitch
+  group:
+    twitch: Twitch
+  setting:
+    chat:
+      _: Trò chuyện Twitch
+      help: Hiện khung chat cạnh buổi phát
+    adblock:
+      _: Chặn quảng cáo Twitch
+      help: Bỏ quảng cáo Twitch chèn vào buổi phát và phát bản không quảng cáo trong lúc đó
+    points:
+      _: Điểm kênh Twitch
+      help: Tích điểm khi xem và mở rương thưởng
   auto: Tự động
   player: Trình phát
   asking: Đang lấy mã đăng nhập…

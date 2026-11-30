@@ -2905,6 +2905,18 @@ tv:
   youtube: YouTube TV
 twitch:
   app: Twitch
+  group:
+    twitch: Twitch
+  setting:
+    chat:
+      _: Twitch-chat
+      help: Toont de livechat naast de stream
+    adblock:
+      _: Twitch-advertenties blokkeren
+      help: Haalt de advertenties weg die Twitch in livestreams plakt en speelt intussen een kopie zonder
+    points:
+      _: Twitch-kanaalpunten verzamelen
+      help: Verdient punten voor kijken en opent de bonuskist
   auto: Automatisch
   player: Speler
   asking: Aanmeldcode ophalen…

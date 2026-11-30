@@ -11,8 +11,12 @@ import (
 	"sync"
 	"time"
 
+	esphome "github.com/ygelfand/go-esphome-device"
+
 	"github.com/ygelfand/libcountertop/pkg/runtime/safe"
+
 	msg "github.com/ygelfand/libcountertop/pkg/say"
+	setting "github.com/ygelfand/libcountertop/pkg/settings"
 	"github.com/ygelfand/libcountertop/pkg/settings/schema"
 	"github.com/ygelfand/libcountertop/pkg/settings/storage"
 )
@@ -34,6 +38,7 @@ const (
 
 type Options struct {
 	Settings storage.Section[schema.Twitch]
+	Device   uint32
 	HTTP     *http.Client
 	Player   PlayerOptions
 	Redraw   func()
@@ -43,6 +48,7 @@ type Service struct {
 	o      Options
 	client *Client
 	player *Player
+	knobs  *setting.Controls[schema.Twitch]
 	pages  cursors
 
 	renew sync.Mutex
@@ -83,6 +89,18 @@ func New(o Options) *Service {
 	}
 	s.player = NewPlayer(o.Player, s.client, s.choices)
 	s.player.stopped = func(Item) { s.played() }
+	s.knobs = &setting.Controls[schema.Twitch]{
+		Table:  NewTable(),
+		Device: o.Device,
+		Read:   o.Settings.Read,
+		Save: func(st Setting, v string) error {
+			if err := setting.Store(o.Settings, st, v); err != nil {
+				return err
+			}
+			s.redraw()
+			return nil
+		},
+	}
 	s.clear()
 	return s
 }
@@ -107,19 +125,21 @@ func (s *Service) device() string {
 
 func (s *Service) choices() Choices {
 	c := s.o.Settings.Read()
-	return Choices{Quality: c.Quality, AdBlock: c.AdBlockOn(), Chat: c.ChatOn(),
-		Points: c.PointsOn(), User: c.User}
+	return Choices{AdBlock: c.AdBlock, Chat: c.Chat, Points: c.Points, User: c.User}
 }
 
-// Settings are the app's own choices.
-func (s *Service) Settings() schema.Twitch { return s.o.Settings.Read() }
+func (s *Service) Name() string { return "twitch" }
 
-// Choose changes one of the app's choices.
-func (s *Service) Choose(change func(*schema.Twitch)) {
-	if err := s.o.Settings.Update(change); err != nil {
-		slog.Error("saving a twitch choice failed", "err", err)
+func (s *Service) Settings() *setting.Controls[schema.Twitch] { return s.knobs }
+
+func (s *Service) Entities() []esphome.Entity { return s.knobs.Entities() }
+
+func (s *Service) Restore(c schema.Twitch) { s.knobs.PublishFrom(c) }
+
+func (s *Service) Choose(name string, on bool) {
+	if err := s.knobs.Change(name, setting.OnOff(on)); err != nil {
+		slog.Error("saving a twitch choice failed", "setting", name, "err", err)
 	}
-	s.redraw()
 }
 
 func (s *Service) renewToken(ctx context.Context) error {

@@ -11,7 +11,6 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/media/twitch"
 	"github.com/ygelfand/libcountertop/pkg/runtime/safe"
 	"github.com/ygelfand/libcountertop/pkg/say"
-	"github.com/ygelfand/libcountertop/pkg/settings/schema"
 )
 
 const (
@@ -29,10 +28,9 @@ func (a *App) VideoLayer(w *gogui.Window, vw, vh int, shown bool) gogui.View {
 	if !ok {
 		return nil
 	}
-	c := a.o.Twitch.Settings()
+	c := a.o.Twitch.Settings().Read()
 	var layers []gogui.View
-	// The chat steps aside while the controls and the dock show.
-	if it.Type == "live" && c.ChatOn() && !shown {
+	if it.Type == "live" && c.Chat && !shown {
 		if v := a.chatPanel(vw, vh); v != nil {
 			layers = append(layers, v)
 		}
@@ -137,21 +135,22 @@ func (a *App) gear(it twitch.Item) gogui.View {
 
 func (a *App) sheetView(it twitch.Item) gogui.View {
 	s := a.o.Twitch
-	c := s.Settings()
+	c := s.Settings().Read()
+	picked := s.Player().Quality(it)
 	label := gogui.CurrentTheme().Cfg.TextStyleDef
 	label.Color = gogui.RGB(0xff, 0xff, 0xff)
 	var rows []gogui.View
 	if qs := s.Player().Qualities(); len(qs) > 1 {
 		rows = append(rows, gogui.Label(say.T("twitch.quality"), label))
 		chips := []gogui.View{a.chip("twitch-quality-auto", "", say.T("twitch.auto"),
-			c.Quality == "", func() {
-				s.Choose(func(t *schema.Twitch) { t.Quality = "" })
+			picked == "", func() {
+				s.Player().SetQuality(it, "")
 				a.restart(it)
 			})}
 		for i, q := range qs {
-			on := q.Name == c.Quality
+			on := q.Name == picked
 			chips = append(chips, a.chip("twitch-quality-"+itoa(i), "", q.Name, on, func() {
-				s.Choose(func(t *schema.Twitch) { t.Quality = q.Name })
+				s.Player().SetQuality(it, q.Name)
 				a.restart(it)
 			}))
 		}
@@ -163,9 +162,9 @@ func (a *App) sheetView(it twitch.Item) gogui.View {
 	toggles := []gogui.View{}
 	if it.Type == "live" {
 		toggles = append(toggles,
-			a.chip("twitch-chat", "mdi:chat-outline", say.T("twitch.chat"), c.ChatOn(), func() {
-				on := !c.ChatOn()
-				s.Choose(func(t *schema.Twitch) { t.Chat = onOff(on) })
+			a.chip("twitch-chat", "mdi:chat-outline", say.T("twitch.chat"), c.Chat, func() {
+				on := !c.Chat
+				s.Choose("chat", on)
 				if on {
 					s.Player().Chat().Join(it.Login)
 				} else {
@@ -173,15 +172,15 @@ func (a *App) sheetView(it twitch.Item) gogui.View {
 				}
 			}),
 			a.chip("twitch-adblock", "mdi:shield-check-outline", say.T("twitch.adblock"),
-				c.AdBlockOn(), func() {
-					s.Choose(func(t *schema.Twitch) { t.AdBlock = onOff(!c.AdBlockOn()) })
+				c.AdBlock, func() {
+					s.Choose("adblock", !c.AdBlock)
 					a.restart(it)
 				}),
 		)
 		if s.SignedIn() {
 			toggles = append(toggles, a.chip("twitch-points", "mdi:gift-outline",
-				say.T("twitch.points"), c.PointsOn(), func() {
-					s.Choose(func(t *schema.Twitch) { t.Points = onOff(!c.PointsOn()) })
+				say.T("twitch.points"), c.Points, func() {
+					s.Choose("points", !c.Points)
 					a.restart(it)
 				}))
 		}

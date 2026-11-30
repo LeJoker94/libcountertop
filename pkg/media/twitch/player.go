@@ -34,7 +34,6 @@ type PlayerOptions struct {
 
 // Choices are what the player reads from the app's settings at each play.
 type Choices struct {
-	Quality string
 	AdBlock bool
 	Chat    bool
 	Points  bool
@@ -56,6 +55,8 @@ type Player struct {
 	resumes map[string]time.Duration
 	choices func() Choices
 	quality []Variant
+	picked  string
+	pickFor string
 	stopped func(Item)
 	// caps holds, per channel, the tallest picture Auto found the decoder keeps up with.
 	caps map[string]int
@@ -92,6 +93,21 @@ func NewPlayer(o PlayerOptions, c *Client, choices func() Choices) *Player {
 
 func (p *Player) Chat() *Chat { return p.chat }
 
+func (p *Player) Quality(it Item) string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.pickFor != it.RatingKey {
+		return ""
+	}
+	return p.picked
+}
+
+func (p *Player) SetQuality(it Item, name string) {
+	p.mu.Lock()
+	p.picked, p.pickFor = name, it.RatingKey
+	p.mu.Unlock()
+}
+
 // Qualities are the playing stream's qualities, best first.
 func (p *Player) Qualities() []Variant {
 	p.mu.Lock()
@@ -126,6 +142,7 @@ func (p *Player) Play(it Item, from time.Duration) error {
 
 func (p *Player) start(it Item, from time.Duration, tries int) error {
 	ch := p.choices()
+	quality := p.Quality(it)
 	asking, done := context.WithTimeout(context.Background(), 2*callTime)
 	vs, err := p.client.Variants(asking, it, mainPlayer)
 	done()
@@ -134,11 +151,11 @@ func (p *Player) start(it Item, from time.Duration, tries int) error {
 	}
 	tallest := p.tallest()
 	p.mu.Lock()
-	if c := p.caps[it.Login]; c > 0 && ch.Quality == "" && (tallest <= 0 || c < tallest) {
+	if c := p.caps[it.Login]; c > 0 && quality == "" && (tallest <= 0 || c < tallest) {
 		tallest = c
 	}
 	p.mu.Unlock()
-	v := Pick(vs, ch.Quality, tallest)
+	v := Pick(vs, quality, tallest)
 	slog.Info("twitch play", "item", it.RatingKey, "quality", v.Name, "height", v.Height)
 	b := &Blocker{Block: ch.AdBlock && it.Type == "live"}
 	if b.Block {
@@ -178,7 +195,7 @@ func (p *Player) start(it Item, from time.Duration, tries int) error {
 	p.blocker, p.quality = b, vs
 	ctx, cancel := context.WithCancel(context.Background())
 	now := &playing{item: it, cancel: cancel, tries: tries, from: from, height: v.Height,
-		auto: ch.Quality == "", began: time.Now(), probe: p.probing[it.Login]}
+		auto: quality == "", began: time.Now(), probe: p.probing[it.Login]}
 	delete(p.probing, it.Login)
 	p.playing = now
 	p.mu.Unlock()
