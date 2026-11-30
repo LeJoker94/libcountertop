@@ -383,6 +383,29 @@ type fastSource struct{ endless }
 
 func (*fastSource) Fast() {}
 
+func (*fastSource) Showing() playback.Showing { return playback.Showing{Length: time.Hour} }
+
+type liveFast struct{ endless }
+
+func (*liveFast) Fast() {}
+
+func TestALiveStreamNeverPlaysFast(t *testing.T) {
+	q := &fakeQueue{}
+	o := newOutput()
+	o.q = q
+	live := &liveFast{}
+	o.Play(live)
+	c := o.cur.card
+	if c.Now().Can.Has(nowplaying.CanFast) {
+		t.Error("a live stream offered to play fast")
+	}
+	c.Speed(2)
+	if q.times > 1 {
+		t.Errorf("a live stream played at speed %d", q.times)
+	}
+	o.Stop(live)
+}
+
 func TestOnlyAFastSourcePlaysFastAndAStopPutsTheSpeedBack(t *testing.T) {
 	q := &fakeQueue{}
 	o := newOutput()

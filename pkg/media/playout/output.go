@@ -859,7 +859,7 @@ func (c *card) CanSeek() bool {
 
 func (c *card) fast(s playback.Showing) bool {
 	_, ok := c.p.src.(playback.Fast)
-	return ok && s.Break == nil && s.LiveWithin == 0
+	return ok && s.Break == nil && s.LiveWithin == 0 && s.Length > 0
 }
 
 func (c *card) Speed(times int) {
