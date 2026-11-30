@@ -922,6 +922,10 @@ display:
 doorbell:
   add: Deurbel toevoegen
   added: Toegevoegd
+  answer_sound:
+    last: Laatst gebruikt
+    'off': Uit
+    'on': Aan
   app: Deurbel
   autosetup: Automatisch instellen
   camera:
@@ -934,6 +938,7 @@ doorbell:
   checking: Controleren…
   connect: Verbinden
   entity:
+    answer_sound: Geluid bij opnemen van de deurbel
     chime: Belgeluid van de deurbel
     door:
       events: Gebeurtenisbron deurbel {{.N}}
@@ -990,6 +995,9 @@ doorbell:
     vehicle: Voertuigsensor
     visitor: Belsensor
   setting:
+    answer_sound:
+      _: Opnemen met geluid
+      help: 'Luidsprekerstand als aanbellen het livebeeld opent'
     chime:
       _: Belgeluid
       help: Geluid als een bezoeker aanbelt

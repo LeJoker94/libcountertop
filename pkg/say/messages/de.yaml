@@ -922,6 +922,10 @@ display:
 doorbell:
   add: Türklingel hinzufügen
   added: Hinzugefügt
+  answer_sound:
+    last: Zuletzt verwendet
+    'off': Aus
+    'on': An
   app: Türklingel
   autosetup: Automatisch einrichten
   camera:
@@ -934,6 +938,7 @@ doorbell:
   checking: Wird geprüft…
   connect: Verbinden
   entity:
+    answer_sound: Ton beim Annehmen der Türklingel
     chime: Klingelton der Türklingel
     door:
       events: Ereignisquelle Türklingel {{.N}}
@@ -990,6 +995,9 @@ doorbell:
     vehicle: Fahrzeugsensor
     visitor: Klingelsensor
   setting:
+    answer_sound:
+      _: Mit Ton annehmen
+      help: 'Lautsprecherzustand, wenn ein Klingeln die Live-Ansicht öffnet'
     chime:
       _: Klingelton
       help: Ton, wenn ein Besucher klingelt
