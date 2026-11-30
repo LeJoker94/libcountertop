@@ -12,7 +12,6 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/say"
 )
 
-// quickConnectPage is where the Jellyfin web app approves a Quick Connect code.
 const quickConnectPage = "/web/#/quickconnect"
 
 func (a *App) mark() gogui.View {

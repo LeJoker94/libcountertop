@@ -50,9 +50,6 @@ type playbackReply struct {
 	ErrorCode     string
 }
 
-// Stream asks the server how this panel should play it: the file itself when the decoder
-// takes it, otherwise an HLS transcode sized for the screen. Both cover the whole title;
-// the player seeks to where it resumes.
 func (l *Library) Stream(
 	ctx context.Context,
 	it Item,
@@ -80,7 +77,6 @@ func (l *Library) Stream(
 	}
 	if subtitle != noSubtitles {
 		ask.SubtitleStreamIndex = &subtitle
-		// A chosen subtitle is burnt in, so the file can't be sent as it is.
 		ask.EnableDirectPlay, ask.EnableDirectStream = false, false
 	} else {
 		none := noSubtitles
@@ -125,8 +121,6 @@ func (l *Library) Stream(
 	return s, nil
 }
 
-// variant follows the transcode's master playlist to its one media playlist, which is what
-// the player opens.
 func (l *Library) variant(ctx context.Context, transcoding string) (string, error) {
 	master, err := url.Parse(l.Base + transcoding)
 	if err != nil {
@@ -198,7 +192,6 @@ type report struct {
 	EventName     string `json:",omitempty"`
 }
 
-// Report tells the server where playback is, so other Jellyfin apps resume from here.
 func (l *Library) Report(
 	ctx context.Context,
 	it Item,

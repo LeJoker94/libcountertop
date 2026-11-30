@@ -5,7 +5,6 @@ import (
 	"strings"
 )
 
-// Decoder is the biggest picture the board's hardware decoder takes.
 type Decoder struct {
 	Width, Height int
 }
@@ -58,7 +57,6 @@ type deviceProfile struct {
 	SubtitleProfiles    []subtitleProfile
 }
 
-// What the panel plays without the server touching it; it matches the Plex app.
 var directPlays = []directPlay{
 	{
 		Container:  "mkv",
@@ -74,7 +72,6 @@ var directPlays = []directPlay{
 	{Container: "ogg,opus,webm", Type: "Audio", AudioCodec: "opus,vorbis"},
 }
 
-// Picture subtitles and styled text are burnt in; the player draws none itself.
 var subtitleFormats = []string{
 	"srt", "subrip", "ass", "ssa", "vtt", "webvtt", "pgs", "pgssub", "dvdsub", "dvbsub", "sub",
 	"smi", "ttml", "mov_text",

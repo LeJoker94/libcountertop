@@ -13,7 +13,6 @@ import (
 	"time"
 )
 
-// fake is a small Jellyfin server: it answers the calls the app makes and records them.
 type fake struct {
 	t *testing.T
 
