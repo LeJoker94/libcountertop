@@ -160,7 +160,7 @@ func (f *fake) called(prefix string) bool {
 
 func server(base, token string) Server {
 	return Server{
-		ID:   Identity{Client: "EchoLocal", Version: "test", Device: "dev1", Name: "kitchen"},
+		ID:   Identity{Client: "client", Version: "test", Device: "dev1", Name: "kitchen"},
 		HTTP: http.DefaultClient, Base: base, Token: token,
 	}
 }
