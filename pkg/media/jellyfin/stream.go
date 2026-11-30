@@ -32,7 +32,6 @@ type Stream struct {
 
 type playbackInfo struct {
 	UserID                              string `json:"UserId"`
-	MaxStreamingBitrate                 int
 	StartTimeTicks                      int64
 	SubtitleStreamIndex                 *int `json:",omitempty"`
 	DeviceProfile                       deviceProfile
@@ -74,9 +73,9 @@ func (l *Library) Stream(
 		}, nil
 	}
 	ask := playbackInfo{
-		UserID: l.User, MaxStreamingBitrate: maxBitrate,
-		DeviceProfile: d.profile(), EnableDirectPlay: true, EnableDirectStream: true,
-		EnableTranscoding: true, AllowVideoStreamCopy: true, AllowAudioStreamCopy: true,
+		UserID: l.User, DeviceProfile: d.profile(),
+		EnableDirectPlay: true, EnableDirectStream: true, EnableTranscoding: true,
+		AllowVideoStreamCopy: true, AllowAudioStreamCopy: true,
 		AlwaysBurnInSubtitleWhenTranscoding: true,
 	}
 	if subtitle != noSubtitles {

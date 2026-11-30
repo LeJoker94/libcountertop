@@ -10,13 +10,7 @@ type Decoder struct {
 	Width, Height int
 }
 
-const (
-	decodedBits = 8
-	// maxBitrate caps transcodes: a 4K source at a higher rate makes segments the panel
-	// can not take in time.
-	maxBitrate   = 10_000_000
-	audioBitrate = 320_000
-)
+const decodedBits = 8
 
 type profileCondition struct {
 	Condition  string
@@ -57,14 +51,11 @@ type subtitleProfile struct {
 }
 
 type deviceProfile struct {
-	Name                             string
-	MaxStreamingBitrate              int
-	MaxStaticBitrate                 int
-	MusicStreamingTranscodingBitrate int
-	DirectPlayProfiles               []directPlay
-	TranscodingProfiles              []transcoding
-	CodecProfiles                    []codecProfile
-	SubtitleProfiles                 []subtitleProfile
+	Name                string
+	DirectPlayProfiles  []directPlay
+	TranscodingProfiles []transcoding
+	CodecProfiles       []codecProfile
+	SubtitleProfiles    []subtitleProfile
 }
 
 // What the panel plays without the server touching it; it matches the Plex app.
@@ -107,11 +98,8 @@ func (d Decoder) profile() deviceProfile {
 		})
 	}
 	p := deviceProfile{
-		Name:                             "EchoLocal",
-		MaxStreamingBitrate:              maxBitrate,
-		MaxStaticBitrate:                 maxBitrate,
-		MusicStreamingTranscodingBitrate: audioBitrate,
-		DirectPlayProfiles:               directPlays,
+		Name:               "EchoLocal",
+		DirectPlayProfiles: directPlays,
 		TranscodingProfiles: []transcoding{
 			{
 				Container: "ts", Type: "Video", VideoCodec: "h264", AudioCodec: "aac",
