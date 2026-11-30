@@ -89,7 +89,7 @@ var subtitleFormats = []string{
 	"smi", "ttml", "mov_text",
 }
 
-func (d Decoder) profile() deviceProfile {
+func (d Decoder) profile(name string) deviceProfile {
 	limits := []profileCondition{{
 		Condition: "LessThanEqual", Property: "VideoBitDepth",
 		Value: strconv.Itoa(decodedBits), IsRequired: true,
@@ -107,7 +107,7 @@ func (d Decoder) profile() deviceProfile {
 		})
 	}
 	p := deviceProfile{
-		Name:                             "EchoLocal",
+		Name:                             name,
 		MaxStreamingBitrate:              maxBitrate,
 		MaxStaticBitrate:                 maxBitrate,
 		MusicStreamingTranscodingBitrate: audioBitrate,

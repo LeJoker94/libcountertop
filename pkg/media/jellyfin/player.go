@@ -77,7 +77,7 @@ func (p *Player) Play(lib *Library, it Item, from time.Duration, subtitle int) e
 			HTTP:     p.o.HTTP,
 			Output:   p.o.Output,
 			Resample: p.o.Resample,
-			Screen:   it.Type != "track",
+			Screen:   true,
 			Target:   p.decoded,
 			Ready:    p.changed,
 			Finished: p.finished,

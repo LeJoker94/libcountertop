@@ -75,7 +75,7 @@ func (l *Library) Stream(
 	}
 	ask := playbackInfo{
 		UserID: l.User, MaxStreamingBitrate: maxBitrate,
-		DeviceProfile: d.profile(), EnableDirectPlay: true, EnableDirectStream: true,
+		DeviceProfile: d.profile(l.ID.Client), EnableDirectPlay: true, EnableDirectStream: true,
 		EnableTranscoding: true, AllowVideoStreamCopy: true, AllowAudioStreamCopy: true,
 		AlwaysBurnInSubtitleWhenTranscoding: true,
 	}

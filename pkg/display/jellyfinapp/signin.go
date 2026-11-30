@@ -19,6 +19,7 @@ func (a *App) mark() gogui.View {
 	side := style.Reach() * 1.6
 	return gogui.Svg(gogui.SvgCfg{
 		ID: "jellyfin-mark", SvgData: icons.Jellyfin, Width: side, Height: side,
+		Color: widgets.Color(a.o.UI.Palette().Accent),
 	})
 }
 
