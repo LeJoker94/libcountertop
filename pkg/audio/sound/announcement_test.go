@@ -15,23 +15,22 @@ type announcementBackground struct {
 	mix        bool
 }
 
-func (p *announcementBackground) Stand(
-	on bool,
-) {
+func (p *announcementBackground) Stand(on bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.down = on
 }
 
-func (p *announcementBackground) Duck(
-	on bool,
-) {
+func (p *announcementBackground) Duck(on bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.duck = on
 }
-func (*announcementBackground) Requeue()                 {}
+
+func (*announcementBackground) Requeue() {}
+
 func (p *announcementBackground) MixAnnouncements() bool { return p.mix }
+
 func (p *announcementBackground) check(t *testing.T, down, duck bool) {
 	t.Helper()
 	p.mu.Lock()
@@ -40,12 +39,14 @@ func (p *announcementBackground) check(t *testing.T, down, duck bool) {
 		t.Fatalf("background down=%v duck=%v, want %v/%v", p.down, p.duck, down, duck)
 	}
 }
+
 func announcementDriver(mix bool) (*Driver[*fake], *announcementBackground) {
 	d := driver()
 	p := &announcementBackground{mix: mix}
 	d.Backgrounds().Took(p)
 	return d, p
 }
+
 func untilCancelled(ctx context.Context, _ *fake) error { <-ctx.Done(); return ctx.Err() }
 
 func TestAnnouncementCompletionFailureAndCancellationRestoreBackground(t *testing.T) {
@@ -54,7 +55,7 @@ func TestAnnouncementCompletionFailureAndCancellationRestoreBackground(t *testin
 			d, p := announcementDriver(true)
 			end := make(chan struct{})
 			failure := errors.New("failed to fetch announcement")
-			c := d.Claim(Announcement, func(ctx context.Context, _ *fake) error {
+			c := d.Announce(func(ctx context.Context, _ *fake) error {
 				select {
 				case <-ctx.Done():
 					return ctx.Err()
@@ -85,8 +86,8 @@ func TestAnnouncementCompletionFailureAndCancellationRestoreBackground(t *testin
 
 func TestSuccessiveAnnouncementsKeepMusicDuckedUntilTheLastEnds(t *testing.T) {
 	d, p := announcementDriver(true)
-	first := d.Claim(Announcement, untilCancelled)
-	second := d.Claim(Announcement, untilCancelled)
+	first := d.Announce(untilCancelled)
+	second := d.Announce(untilCancelled)
 	waitFor(t, first)
 	if !first.Stopped() {
 		t.Fatal("first announcement was not preempted")
@@ -106,13 +107,12 @@ func TestConcurrentAnnouncementsAndSilenceLeaveNoBackgroundHold(t *testing.T) {
 			if i%4 == 0 {
 				d.Silence()
 			} else {
-				claims <- d.Claim(Announcement, untilCancelled)
+				claims <- d.Announce(untilCancelled)
 			}
 		})
 	}
 	wg.Wait()
-	// A final announcement must inherit no stale release from earlier owners.
-	last := d.Claim(Announcement, untilCancelled)
+	last := d.Announce(untilCancelled)
 	p.check(t, false, true)
 	d.Silence()
 	waitFor(t, last)
@@ -127,11 +127,11 @@ func TestExclusiveClaimsStillSilenceSendspinAndPreemptAnnouncements(t *testing.T
 	for _, name := range []string{"reply", "call", "broadcast"} {
 		t.Run(name, func(t *testing.T) {
 			d, p := announcementDriver(true)
-			first := d.Claim(Announcement, untilCancelled)
+			first := d.Announce(untilCancelled)
 			exclusive := d.Claim(name, untilCancelled)
 			waitFor(t, first)
 			p.check(t, true, false)
-			next := d.Claim(Announcement, untilCancelled)
+			next := d.Announce(untilCancelled)
 			waitFor(t, exclusive)
 			p.check(t, false, true)
 			d.Silence()
@@ -143,7 +143,7 @@ func TestExclusiveClaimsStillSilenceSendspinAndPreemptAnnouncements(t *testing.T
 
 func TestQueuedBackgroundStillYieldsToAnnouncements(t *testing.T) {
 	d, p := announcementDriver(false)
-	c := d.Claim(Announcement, untilCancelled)
+	c := d.Announce(untilCancelled)
 	p.check(t, true, true)
 	d.Silence()
 	waitFor(t, c)
@@ -166,7 +166,7 @@ func TestAnnouncementDuckingLastsUntilForegroundQueueDrains(t *testing.T) {
 		p := &announcementBackground{mix: true}
 		d.Backgrounds().Took(p)
 		failure := errors.New("failed after preannouncement was queued")
-		c := d.Claim(Announcement, func(context.Context, *queuedAnnouncementSpeaker) error {
+		c := d.Announce(func(context.Context, *queuedAnnouncementSpeaker) error {
 			if failed {
 				return failure
 			}

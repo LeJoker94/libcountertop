@@ -43,7 +43,7 @@ func TestAnnouncementRendersMusicAtConfiguredGainAndKeepsTimeline(t *testing.T) 
 			d := sound.NewDriver(&announcementSpeaker{})
 			d.Backgrounds().Took(o)
 			end := make(chan struct{})
-			c := d.Claim("announce", func(ctx context.Context, _ *announcementSpeaker) error {
+			c := d.Announce(func(ctx context.Context, _ *announcementSpeaker) error {
 				select {
 				case <-end:
 					return nil
@@ -60,7 +60,6 @@ func TestAnnouncementRendersMusicAtConfiguredGainAndKeepsTimeline(t *testing.T) 
 					break
 				}
 			}
-			// The real software bus mixes the timestamped renderer with the voice lane.
 			bus := &mix.Bus{}
 			bus.Attach(o)
 			bus.Push(schema.StreamVoice, tone(48, 3000))
@@ -109,7 +108,7 @@ func TestAnnouncementFailureAndCancellationPreserveLiveVolume(t *testing.T) {
 		d.Backgrounds().Took(o)
 		end := make(chan struct{})
 		failure := errors.New("fetch failed")
-		c := d.Claim("announce", func(ctx context.Context, _ *announcementSpeaker) error {
+		c := d.Announce(func(ctx context.Context, _ *announcementSpeaker) error {
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
@@ -147,8 +146,7 @@ func TestAnnouncementMixClampsPeaksWithoutWrapping(t *testing.T) {
 		o.write(microsFor(0), tone(48, peak))
 		d := sound.NewDriver(&announcementSpeaker{})
 		d.Backgrounds().Took(o)
-		c := d.Claim(
-			"announce",
+		c := d.Announce(
 			func(ctx context.Context, _ *announcementSpeaker) error { <-ctx.Done(); return ctx.Err() },
 		)
 		bus := &mix.Bus{}
@@ -159,8 +157,6 @@ func TestAnnouncementMixClampsPeaksWithoutWrapping(t *testing.T) {
 		d.Silence()
 		finishAnnouncement(t, c)
 		for _, sample := range mixed {
-			// Peaks can exceed full scale even after ducking. The existing final
-			// conversion saturates instead of wrapping; it is not a limiter.
 			if sample <= 32767 && sample >= -32768 {
 				t.Fatalf("test did not exercise saturation: %d", sample)
 			}

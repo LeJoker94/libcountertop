@@ -11,21 +11,22 @@ func TestAnnouncementDuckingDoesNotReleaseConversationDucking(t *testing.T) {
 		a := &Arbiter{}
 		p := &mixingProducer{}
 		a.Took(p)
+		var release func()
 		if conversationFirst {
-			a.Duck(true)
+			release = a.Duck()
 		}
-		a.Announce(true)
+		a.Hold(Shared)
 		if !p.quiet() || p.held() || !a.Owns(p) {
 			t.Fatal("announcement did not duck the active mixer")
 		}
 		if !conversationFirst {
-			a.Duck(true)
+			release = a.Duck()
 		}
-		a.Announce(false)
+		a.Hold(Free)
 		if !p.quiet() {
 			t.Fatal("announcement released a conversation's ducking")
 		}
-		a.Duck(false)
+		release()
 		if p.quiet() || p.held() {
 			t.Fatal("ducking outlived both reasons")
 		}
@@ -36,46 +37,75 @@ func TestConversationEndingDoesNotReleaseAnnouncementDucking(t *testing.T) {
 	a := &Arbiter{}
 	p := &mixingProducer{}
 	a.Took(p)
-	a.Duck(true)
-	a.Announce(true)
-	a.Duck(false)
+	release := a.Duck()
+	a.Hold(Shared)
+	release()
 	if !p.quiet() || p.held() {
 		t.Fatal("conversation ending interrupted the announcement's music")
 	}
-	a.Announce(false)
+	a.Hold(Free)
 	if p.quiet() {
 		t.Fatal("music remained ducked")
 	}
 }
 
-func TestAnnouncementPreservesExclusiveHoldsAndSourceArbitration(t *testing.T) {
+func TestOneDuckEndingKeepsAnotherDucked(t *testing.T) {
+	a := &Arbiter{}
+	p := &producer{}
+	a.Took(p)
+	timer := a.Duck()
+	conversation := a.Duck()
+	conversation()
+	if !p.quiet() {
+		t.Fatal("a conversation ending unducked music under a ringing timer")
+	}
+	timer()
+	if p.quiet() {
+		t.Fatal("music stayed ducked after both ended")
+	}
+}
+
+func TestReleasingTwiceCountsOnce(t *testing.T) {
+	a := &Arbiter{}
+	p := &producer{}
+	a.Took(p)
+	alarm := a.Duck()
+	call := a.Duck()
+	call()
+	call()
+	if !p.quiet() {
+		t.Fatal("a second release of one duck undid another")
+	}
+	alarm()
+	if p.quiet() {
+		t.Fatal("music stayed ducked after every duck was released")
+	}
+}
+
+func TestSharedHoldStandsDownWhatCannotMix(t *testing.T) {
 	a := &Arbiter{}
 	first, second := &mixingProducer{}, &mixingProducer{}
 	queued := &producer{}
 	a.Took(first)
-	a.Announce(true)
+	a.Hold(Shared)
 	a.Took(queued)
 	if !queued.held() || a.Owns(queued) || !first.held() {
-		t.Fatal("queued source did not retain exclusive handoff")
+		t.Fatal("a queued source played during an announcement")
 	}
 	a.Took(second)
 	if second.held() || !second.quiet() || !a.Owns(second) || !first.held() {
-		t.Fatal("mixer starting mid-announcement did not inherit ducking and ownership")
+		t.Fatal("a mixer starting mid-announcement did not come in ducked and heard")
 	}
-	a.Stand(true)
+	a.Hold(Exclusive)
 	if !second.held() {
-		t.Fatal("announcement overrode an exclusive hold")
+		t.Fatal("an exclusive hold left the mixer playing")
 	}
-	a.Announce(false)
-	if !second.held() || second.quiet() {
-		t.Fatal("ending announcement released exclusive hold")
-	}
-	a.Stand(false)
-	if second.held() {
-		t.Fatal("exclusive hold did not release")
+	a.Hold(Free)
+	if second.held() || second.quiet() {
+		t.Fatal("the mixer did not come back at full volume")
 	}
 	a.Gave(second)
 	if queued.held() || !first.held() {
-		t.Fatal("source stack changed")
+		t.Fatal("the source stack changed")
 	}
 }

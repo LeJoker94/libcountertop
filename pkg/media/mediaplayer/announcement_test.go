@@ -28,7 +28,6 @@ func (*announcementMusic) Requeue()               {}
 func (*announcementMusic) MixAnnouncements() bool { return true }
 
 func announcementWAV() []byte {
-	// A short mono PCM fixture at the native announcement rate.
 	b := make([]byte, 44+320)
 	copy(b, "RIFF")
 	binary.LittleEndian.PutUint32(b[4:], uint32(len(b)-8))

@@ -4,8 +4,6 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/ygelfand/libcountertop/pkg/audio/sound"
-
 	"github.com/ygelfand/libcountertop/pkg/media/pcm"
 
 	esphome "github.com/ygelfand/go-esphome-device"
@@ -17,7 +15,7 @@ func (t *Conversation) announce(a esphome.Announce) {
 	slog.Info("announce", "text", a.Text, "start_conversation", a.StartConversation)
 
 	t.player.Sounding(true)
-	claim := t.sound.Claim(sound.Announcement, func(ctx context.Context, _ Speaker) error {
+	claim := t.sound.Announce(func(ctx context.Context, _ Speaker) error {
 		for _, url := range []string{a.PreannounceMediaID, a.MediaID} {
 			if url == "" {
 				continue

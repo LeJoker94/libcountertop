@@ -19,20 +19,19 @@ type Player interface {
 }
 
 type Background interface {
-	Stand(down bool)
+	Hold(h background.Hold)
 }
 
 type Driver[P Player] struct {
-	p       P
-	control sync.Mutex
+	p P
 
 	mu  sync.Mutex
 	now *Claim
 	bg  Background
 	arb *background.Arbiter
 
-	yielded    bool
-	announcing bool
+	settling sync.Mutex
+	held     background.Hold
 }
 
 func NewDriver[P Player](p P) *Driver[P] { return &Driver[P]{p: p} }
@@ -58,15 +57,21 @@ func (d *Driver[P]) Backgrounds() *background.Arbiter {
 	return d.arb
 }
 
-// Announcement identifies a foreground announcement that may mix with a
-// background producer. Other claims retain exclusive access to the speaker.
-const Announcement = "announce"
-
 func (d *Driver[P]) Claim(name string, play func(ctx context.Context, p P) error) *Claim {
-	d.control.Lock()
-	defer d.control.Unlock()
+	return d.claim(name, background.Exclusive, play)
+}
+
+func (d *Driver[P]) Announce(play func(ctx context.Context, p P) error) *Claim {
+	return d.claim("announce", background.Shared, play)
+}
+
+func (d *Driver[P]) claim(
+	name string,
+	hold background.Hold,
+	play func(ctx context.Context, p P) error,
+) *Claim {
 	ctx, cancel := context.WithCancel(context.Background())
-	c := &Claim{name: name, cancel: cancel, done: make(chan struct{})}
+	c := &Claim{name: name, hold: hold, cancel: cancel, done: make(chan struct{})}
 
 	d.mu.Lock()
 	previous := d.now
@@ -82,9 +87,6 @@ func (d *Driver[P]) Claim(name string, play func(ctx context.Context, p P) error
 
 		if err := play(ctx, d.p); err != nil {
 			c.fail(err)
-			if name != Announcement {
-				return
-			}
 		}
 		c.mark(d.await(ctx))
 	}()
@@ -114,8 +116,6 @@ func (d *Driver[P]) Sound(s schema.Stream, level float64, snd tone.Sound) {
 }
 
 func (d *Driver[P]) Silence() {
-	d.control.Lock()
-	defer d.control.Unlock()
 	d.mu.Lock()
 	c := d.now
 	d.now = nil
@@ -145,29 +145,22 @@ func (d *Driver[P]) release(c *Claim) {
 }
 
 func (d *Driver[P]) settle() {
+	d.settling.Lock()
+	defer d.settling.Unlock()
+
 	d.mu.Lock()
-	defer d.mu.Unlock()
-	// Serialize background transitions with claim ownership. An older release
-	// must not undo the hold or ducking of the next claim.
-	want := d.now != nil
+	want := background.Free
+	if d.now != nil {
+		want = d.now.hold
+	}
 	bg := d.bg
-	if bg == nil {
+	d.mu.Unlock()
+
+	if bg == nil || want == d.held {
 		return
 	}
-	announce := want && d.now.name == Announcement && d.arb != nil && bg == d.arb
-	want = want && !announce
-	// Hold before removing ducking; duck before releasing an exclusive hold.
-	if want && !d.yielded {
-		bg.Stand(true)
-	}
-	if announce != d.announcing {
-		d.arb.Announce(announce)
-		d.announcing = announce
-	}
-	if !want && d.yielded {
-		bg.Stand(false)
-	}
-	d.yielded = want
+	d.held = want
+	bg.Hold(want)
 }
 
 func (d *Driver[P]) await(ctx context.Context) time.Time {

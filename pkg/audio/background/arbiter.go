@@ -14,18 +14,23 @@ type Producer interface {
 	Requeue()
 }
 
-// AnnouncementMixer renders independently of the foreground sound queue, so an
-// announcement can finish draining while this producer keeps playing.
 type AnnouncementMixer interface {
 	MixAnnouncements() bool
 }
 
+type Hold int
+
+const (
+	Free Hold = iota
+	Shared
+	Exclusive
+)
+
 type Arbiter struct {
-	mu         sync.Mutex
-	stack      []Producer
-	held       bool
-	duck       bool
-	announcing bool
+	mu    sync.Mutex
+	stack []Producer
+	hold  Hold
+	ducks int
 }
 
 func (a *Arbiter) Took(p Producer) {
@@ -38,7 +43,7 @@ func (a *Arbiter) Took(p Producer) {
 	}
 	a.stack = append(a.stack, p)
 
-	p.Duck(a.duck || a.announcing)
+	p.Duck(a.ducked())
 	a.tell()
 }
 
@@ -47,7 +52,7 @@ func (a *Arbiter) Gave(p Producer) {
 	defer a.mu.Unlock()
 
 	a.drop(p)
-	if now := a.top(); now != nil && !a.held {
+	if now := a.top(); now != nil && a.hold == Free {
 		slog.Debug("background resumed", "who", kind(now), "after", kind(p))
 	}
 
@@ -55,59 +60,63 @@ func (a *Arbiter) Gave(p Producer) {
 	a.tell()
 }
 
-func (a *Arbiter) Stand(down bool) {
+func (a *Arbiter) Hold(h Hold) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
-	a.held = down
+	was := a.ducked()
+	a.hold = h
+	if a.ducked() {
+		a.reduck(was)
+		a.tell()
+		return
+	}
 	a.tell()
+	a.reduck(was)
 }
 
 func (a *Arbiter) Owns(p Producer) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
-	if a.held || a.announcing && !mixesAnnouncements(a.top()) {
+	if a.hold == Exclusive || a.hold == Shared && !mixes(p) {
 		return false
 	}
 	top := a.top()
 	return top == nil || top == p
 }
 
-func (a *Arbiter) Duck(on bool) {
+func (a *Arbiter) Duck() (release func()) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
-	if a.duck == on {
-		return
+	was := a.ducked()
+	a.ducks++
+	a.reduck(was)
+
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			a.mu.Lock()
+			defer a.mu.Unlock()
+
+			was := a.ducked()
+			a.ducks--
+			a.reduck(was)
+		})
 	}
-	was := a.duck || a.announcing
-	a.duck = on
-	a.duckChanged(was)
 }
 
-// Announce keeps independently rendered music playing at its configured duck
-// level. Queued producers still yield: their samples share the foreground drain.
-// This reason for ducking is independent of a conversation's Duck call.
-func (a *Arbiter) Announce(on bool) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	was := a.duck || a.announcing
-	a.announcing = on
-	a.duckChanged(was)
-	a.tell()
-}
+func (a *Arbiter) ducked() bool { return a.ducks > 0 || a.hold == Shared }
 
-func (a *Arbiter) duckChanged(was bool) {
-	on := a.duck || a.announcing
+func (a *Arbiter) reduck(was bool) {
+	on := a.ducked()
 	if on == was {
 		return
 	}
-
 	for _, p := range a.stack {
 		p.Duck(on)
 	}
-
 	if heard := a.top(); on && heard != nil {
 		heard.Requeue()
 	}
@@ -123,11 +132,11 @@ func (a *Arbiter) Playing() Producer {
 func (a *Arbiter) tell() {
 	top := a.top()
 	for _, p := range a.stack {
-		p.Stand(a.held || p != top || a.announcing && !mixesAnnouncements(p))
+		p.Stand(a.hold == Exclusive || p != top || a.hold == Shared && !mixes(p))
 	}
 }
 
-func mixesAnnouncements(p Producer) bool {
+func mixes(p Producer) bool {
 	m, ok := p.(AnnouncementMixer)
 	return ok && m.MixAnnouncements()
 }
